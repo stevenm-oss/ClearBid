@@ -370,3 +370,4 @@ input,select,textarea{border-radius:8px}
 .app-shell{height:100vh;height:100dvh;min-height:0;overflow:hidden}
 .app-main{overflow:auto;min-height:0;-webkit-overflow-scrolling:touch}
 .app-main .overflow-x-auto:has(> table){overflow:visible;width:max-content;min-width:100%}
+.bg-\[\#FDFCF8\]{background-color:#FDFCF8}

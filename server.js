@@ -15,11 +15,12 @@ const PORT = Number(process.env.PORT || 4242);
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 const ADMIN_TOKEN = (process.env.ADMIN_TOKEN || "").trim(); // spaces pasted at either end would make the password impossible to match
 const BASE_URL = (process.env.BASE_URL || `http://localhost:${PORT}`).replace(/\/$/, "");
-const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || "";
-const STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || "";
-const RESEND_API_KEY = process.env.RESEND_API_KEY || "";
-const EMAIL_FROM = process.env.EMAIL_FROM || "ClearBid <onboarding@resend.dev>";
-const NOTIFY_EMAIL = process.env.LEAD_NOTIFY_EMAIL || "";
+let STRIPE_ACCOUNT = ""; // set when a company connects its own Stripe account (Stripe Connect)
+let STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || "";
+let STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || "";
+let RESEND_API_KEY = process.env.RESEND_API_KEY || "";
+let EMAIL_FROM = process.env.EMAIL_FROM || "ClearBid <onboarding@resend.dev>";
+let NOTIFY_EMAIL = process.env.LEAD_NOTIFY_EMAIL || "";
 const STRIPE_API = process.env.STRIPE_API_BASE || "https://api.stripe.com";
 const RESEND_API = process.env.RESEND_API_BASE || "https://api.resend.com";
 const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY || "";
@@ -996,7 +997,7 @@ async function createCheckoutSession({ invoiceId, cents, description, method = "
   form.set("cancel_url", `${BASE_URL}/pay/${encodeURIComponent(payToken(invoiceId))}`);
   const r = await fetch(`${STRIPE_API}/v1/checkout/sessions`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${STRIPE_SECRET_KEY}`, "Content-Type": "application/x-www-form-urlencoded" },
+    headers: { Authorization: `Bearer ${STRIPE_SECRET_KEY}`, ...(STRIPE_ACCOUNT ? { "Stripe-Account": STRIPE_ACCOUNT } : {}), "Content-Type": "application/x-www-form-urlencoded" },
     body: form,
   });
   const j = await r.json();
@@ -1031,7 +1032,7 @@ const assetPath = (name) => {
 
 // ---- Stripe helpers: customers, saved cards and bank accounts ----
 async function stripeReq(method, pathname, form) {
-  const r = await fetch(`${STRIPE_API}${pathname}`, { method, headers: { Authorization: `Bearer ${STRIPE_SECRET_KEY}`, ...(form ? { "Content-Type": "application/x-www-form-urlencoded" } : {}) }, body: form || undefined });
+  const r = await fetch(`${STRIPE_API}${pathname}`, { method, headers: { Authorization: `Bearer ${STRIPE_SECRET_KEY}`, ...(STRIPE_ACCOUNT ? { "Stripe-Account": STRIPE_ACCOUNT } : {}), ...(form ? { "Content-Type": "application/x-www-form-urlencoded" } : {}) }, body: form || undefined });
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error((j && j.error && j.error.message) || "Stripe error"), { status: r.status });
   return j;
@@ -1365,12 +1366,44 @@ const noteView = (n) => ({ id: n.id, kind: n.owner_kind, ownerId: n.owner_id, te
 const fileView = (f) => ({ id: f.id, kind: f.owner_kind, ownerId: f.owner_id, name: f.name, mime: f.mime, size: f.size, caption: f.caption || "", by: f.by_name || "", at: f.at, image: /^image\/(jpeg|png|gif|webp)$/.test(f.mime) });
 
 // ---- text messages (Twilio) ----
-const TWILIO_SID = process.env.TWILIO_ACCOUNT_SID || "";
-const TWILIO_TOKEN = process.env.TWILIO_AUTH_TOKEN || "";
-const TWILIO_FROM = process.env.TWILIO_FROM || "";
-const TWILIO_SERVICE = process.env.TWILIO_MESSAGING_SERVICE_SID || "";
+let TWILIO_SID = process.env.TWILIO_ACCOUNT_SID || "";
+let TWILIO_TOKEN = process.env.TWILIO_AUTH_TOKEN || "";
+let TWILIO_FROM = process.env.TWILIO_FROM || "";
+let TWILIO_SERVICE = process.env.TWILIO_MESSAGING_SERVICE_SID || "";
 const TWILIO_API = (process.env.TWILIO_API_BASE || "https://api.twilio.com").replace(/\/$/, "");
 const smsConfigured = () => !!(TWILIO_SID && TWILIO_TOKEN && (TWILIO_FROM || TWILIO_SERVICE));
+
+// ---------------- Connections: each company links its own payments, email and texting from inside the app ----------------
+// Saved settings override the server's environment values. With Stripe Connect the server only holds ONE platform key;
+// each company's own Stripe account id is saved here and sent as the Stripe-Account header.
+const ENV_DEFAULTS = { stripeKey: STRIPE_SECRET_KEY, whsec: STRIPE_WEBHOOK_SECRET, resend: RESEND_API_KEY, from: EMAIL_FROM, notify: NOTIFY_EMAIL, sid: TWILIO_SID, token: TWILIO_TOKEN, tfrom: TWILIO_FROM, tsvc: TWILIO_SERVICE };
+const STRIPE_CONNECT_CLIENT_ID = process.env.STRIPE_CONNECT_CLIENT_ID || "";
+db.exec("CREATE TABLE IF NOT EXISTS integrations (kind TEXT PRIMARY KEY, data TEXT NOT NULL, updated_at TEXT)");
+const intGet = (kind) => { try { const r = db.prepare("SELECT data FROM integrations WHERE kind = ?").get(kind); return r ? JSON.parse(r.data) : {}; } catch { return {}; } };
+const intSet = (kind, data) => db.prepare("INSERT INTO integrations (kind, data, updated_at) VALUES (?,?,?) ON CONFLICT(kind) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at").run(kind, JSON.stringify(data), nowISO());
+const addrOf = (from) => { const m = String(from || "").match(/<([^>]+)>/); return (m ? m[1] : String(from || "")).trim(); };
+const cleanName = (n) => String(n || "").replace(/[<>"\r\n]/g, "").trim().slice(0, 80);
+function applyIntegrations() {
+  const st = intGet("stripe"), em = intGet("email"), sm = intGet("sms");
+  if (st.connectedAccount && ENV_DEFAULTS.stripeKey) { STRIPE_SECRET_KEY = ENV_DEFAULTS.stripeKey; STRIPE_ACCOUNT = st.connectedAccount; STRIPE_WEBHOOK_SECRET = ENV_DEFAULTS.whsec; }
+  else { STRIPE_ACCOUNT = ""; STRIPE_SECRET_KEY = st.secretKey || ENV_DEFAULTS.stripeKey; STRIPE_WEBHOOK_SECRET = st.webhookSecret || ENV_DEFAULTS.whsec; }
+  if (em.apiKey) { RESEND_API_KEY = em.apiKey; EMAIL_FROM = em.from || ENV_DEFAULTS.from; }
+  else { RESEND_API_KEY = ENV_DEFAULTS.resend; EMAIL_FROM = em.fromName && addrOf(ENV_DEFAULTS.from) ? `${cleanName(em.fromName)} <${addrOf(ENV_DEFAULTS.from)}>` : ENV_DEFAULTS.from; }
+  NOTIFY_EMAIL = em.notifyTo || ENV_DEFAULTS.notify;
+  if (sm.sid) { TWILIO_SID = sm.sid; TWILIO_TOKEN = sm.token || ""; TWILIO_FROM = sm.from || ""; TWILIO_SERVICE = sm.service || ""; }
+  else { TWILIO_SID = ENV_DEFAULTS.sid; TWILIO_TOKEN = ENV_DEFAULTS.token; TWILIO_FROM = ENV_DEFAULTS.tfrom; TWILIO_SERVICE = ENV_DEFAULTS.tsvc; }
+}
+applyIntegrations();
+const mask = (v) => (v ? "••••" + String(v).slice(-4) : "");
+function integrationsView() {
+  const st = intGet("stripe"), em = intGet("email"), sm = intGet("sms");
+  const own = !!em.apiKey;
+  return {
+    stripe: { connected: !!(STRIPE_SECRET_KEY && (STRIPE_ACCOUNT || st.secretKey || ENV_DEFAULTS.stripeKey)), mode: STRIPE_ACCOUNT ? "connect" : st.secretKey ? "keys" : ENV_DEFAULTS.stripeKey ? "server" : "none", account: STRIPE_ACCOUNT, key: mask(st.secretKey), webhookSet: !!(st.webhookSecret || ENV_DEFAULTS.whsec), connectAvailable: !!(STRIPE_CONNECT_CLIENT_ID && ENV_DEFAULTS.stripeKey), webhookUrl: `${BASE_URL}/stripe/webhook` },
+    email: { ready: !!RESEND_API_KEY, mode: own ? "own" : RESEND_API_KEY ? "shared" : "none", fromName: em.fromName || "", from: own ? (em.from || "") : "", notifyTo: em.notifyTo || "", sendingAddress: addrOf(EMAIL_FROM), key: mask(em.apiKey) },
+    sms: { ready: smsConfigured(), mode: sm.sid ? "own" : smsConfigured() ? "server" : "none", sid: mask(sm.sid), from: sm.from || "", service: sm.service || "", webhook: `${BASE_URL}/twilio/sms` },
+  };
+}
 function toE164(raw) {
   const d = String(raw || "").replace(/\D/g, "");
   if (d.length === 10) return "+1" + d;
@@ -1845,6 +1878,23 @@ async function handle(req, res) {
     }
   }
 
+  // Stripe Connect: Stripe sends the company's browser back here after they approve the connection
+  if (m === "GET" && p === "/connect/stripe/callback") {
+    const back = (q) => { res.writeHead(302, { Location: `${BASE_URL}/app?connected=${q}` }); res.end(); };
+    try {
+      const code = url.searchParams.get("code"), state = String(url.searchParams.get("state") || "");
+      const [ts, sig] = state.split(".");
+      const want = crypto.createHmac("sha256", PAY_SECRET).update("connect:" + ts).digest("hex");
+      if (url.searchParams.get("error") || !code || !sig || sig.length !== want.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(want)) || Date.now() - Number(ts) > 15 * 60 * 1000) return back("stripe-cancelled");
+      const form = new URLSearchParams({ grant_type: "authorization_code", code, client_secret: ENV_DEFAULTS.stripeKey });
+      const r = await fetch(`${process.env.STRIPE_CONNECT_BASE || "https://connect.stripe.com"}/oauth/token`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: form });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.stripe_user_id) return back("stripe-failed");
+      intSet("stripe", { connectedAccount: j.stripe_user_id }); applyIntegrations();
+      return back("stripe");
+    } catch (e) { console.error("stripe connect", e); return back("stripe-failed"); }
+  }
+
   // Stripe webhook: the source of truth for card payments
   if (m === "POST" && p === "/stripe/webhook") {
     const raw = await readBody(req, 1_000_000);
@@ -2230,6 +2280,51 @@ async function handle(req, res) {
       const latest = {};
       for (const r of rows) latest[r.job_id] = { kind: r.kind, at: r.at, by: r.by_name || "" };
       return send(res, 200, { signals: latest });
+    }
+
+    // ---- connections: payments, email and texting for this company ----
+    if (p === "/api/connections" || p.startsWith("/api/connections/")) {
+      if (!owner) return send(res, 403, { error: "Only the owner can change connections." });
+      if (m === "GET" && p === "/api/connections") return send(res, 200, integrationsView());
+      if (m === "PUT" && p === "/api/connections/email") {
+        const b = await readJSON(req), cur = intGet("email"), next = { ...cur };
+        if ("fromName" in b) next.fromName = cleanName(b.fromName);
+        if ("notifyTo" in b) { const e = String(b.notifyTo || "").trim(); if (e && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return send(res, 400, { error: "That email address doesn't look right." }); next.notifyTo = e; }
+        if (b.useOwn === false) { delete next.apiKey; delete next.from; }
+        if (b.apiKey) { next.apiKey = String(b.apiKey).trim(); next.from = String(b.from || "").trim(); if (!addrOf(next.from).includes("@")) return send(res, 400, { error: "Enter the sender address, like Your Company <office@yourcompany.com>." }); }
+        intSet("email", next); applyIntegrations(); return send(res, 200, integrationsView());
+      }
+      if (m === "PUT" && p === "/api/connections/sms") {
+        const b = await readJSON(req);
+        const sid = String(b.sid || "").trim(), token = String(b.token || "").trim(), from = String(b.from || "").trim(), service = String(b.service || "").trim();
+        if (!/^AC[0-9a-f]{32}$/i.test(sid)) return send(res, 400, { error: "The Account SID starts with AC and is 34 characters long. Copy it from the front page of your Twilio console." });
+        if (!token) return send(res, 400, { error: "Enter the Auth Token from your Twilio console." });
+        if (!from && !service) return send(res, 400, { error: "Enter the Twilio phone number you want texts to come from." });
+        if (from && !toE164(from)) return send(res, 400, { error: "That phone number doesn't look right. Use the 10-digit number, like 214-555-0100." });
+        intSet("sms", { sid, token, from: from ? toE164(from) : "", service }); applyIntegrations(); return send(res, 200, integrationsView());
+      }
+      if (m === "POST" && p === "/api/connections/sms/disconnect") { db.prepare("DELETE FROM integrations WHERE kind = 'sms'").run(); applyIntegrations(); return send(res, 200, integrationsView()); }
+      if (m === "POST" && p === "/api/connections/sms/test") {
+        const b = await readJSON(req); const r = await sendSms({ to: b.to, body: "ClearBid test: texting is connected and working." });
+        return send(res, 200, { ok: r.ok, message: r.ok ? "Sent. Check your phone." : r.message });
+      }
+      if (m === "PUT" && p === "/api/connections/stripe") {
+        const b = await readJSON(req), key = String(b.secretKey || "").trim(), wh = String(b.webhookSecret || "").trim();
+        if (!/^(sk|rk)_(live|test)_[A-Za-z0-9]+$/.test(key)) return send(res, 400, { error: "That doesn't look like a Stripe secret key. It starts with sk_live_ or sk_test_ (or rk_live_ for a restricted key)." });
+        let ok = false; try { const r = await fetch(`${STRIPE_API}/v1/balance`, { headers: { Authorization: `Bearer ${key}` } }); ok = r.ok; } catch {}
+        if (!ok) return send(res, 400, { error: "Stripe didn't accept that key. Check that you copied the whole key." });
+        intSet("stripe", { secretKey: key, webhookSecret: wh }); applyIntegrations(); return send(res, 200, integrationsView());
+      }
+      if (m === "POST" && p === "/api/connections/stripe/disconnect") { db.prepare("DELETE FROM integrations WHERE kind = 'stripe'").run(); applyIntegrations(); return send(res, 200, integrationsView()); }
+      if (m === "GET" && p === "/api/connections/stripe/start") {
+        if (!STRIPE_CONNECT_CLIENT_ID || !ENV_DEFAULTS.stripeKey) return send(res, 400, { error: "The one-tap Stripe connection isn't switched on for this server yet." });
+        const ts = String(Date.now()), sig = crypto.createHmac("sha256", PAY_SECRET).update("connect:" + ts).digest("hex");
+        const u = new URL(`${process.env.STRIPE_CONNECT_BASE || "https://connect.stripe.com"}/oauth/authorize`);
+        u.searchParams.set("response_type", "code"); u.searchParams.set("client_id", STRIPE_CONNECT_CLIENT_ID); u.searchParams.set("scope", "read_write");
+        u.searchParams.set("redirect_uri", `${BASE_URL}/connect/stripe/callback`); u.searchParams.set("state", `${ts}.${sig}`);
+        return send(res, 200, { url: u.toString() });
+      }
+      return send(res, 404, { error: "not found" });
     }
 
     // ---- text messages ----

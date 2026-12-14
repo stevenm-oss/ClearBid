@@ -149,3 +149,9 @@ To get an app icon on your home screen: on iPhone, open the page in Safari, tap 
 - Bid editor has a **3. Pricing** step: looks up every line in the uploaded SiteOne and Southwest price lists, shows both prices side by side with totals, and can apply the lowest on each line. Prices you typed yourself are never replaced. Endpoint: `POST /api/est/price-options` (staff only).
 - Lines are grouped by kind (Trees, Shrubs, Heads, Pipe, Wire...) on the Lines and Pricing steps.
 - Several plan PDFs can be uploaded at once; when the same item shows up with different counts, the larger count is kept.
+
+## Connections screen (owner only, sidebar > Connections)
+Each company connects its own services inside the app, with no server settings:
+- **Payments:** "Connect with Stripe" (Stripe Connect). Needs these on the server, set ONCE (use a Render Environment Group shared by every ClearBid service): `STRIPE_SECRET_KEY` (your platform secret key), `STRIPE_CONNECT_CLIENT_ID` (ca_..., from Stripe Connect settings), and `STRIPE_WEBHOOK_SECRET` (signing secret of a Connect webhook pointing at `<service address>/stripe/webhook`). In Stripe Connect settings add the redirect URI `<service address>/connect/stripe/callback`. Without these, a company can paste its own Stripe keys instead.
+- **Email:** works with no setup. Set `RESEND_API_KEY` and `EMAIL_FROM` (for example `ClearBid <hello@yourdomain.com>`, a domain verified in Resend) once. Each company's name is shown as the sender name and replies go to its own inbox.
+- **Texting:** the company pastes its own Twilio Account SID, Auth Token and number, then taps Send test text.
