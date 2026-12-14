@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex" />
+<title>Leads — ClearBid</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; background: #F1EFE7; color: #112240; }
+  header { background: #112240; color: #F1EFE7; padding: 16px 24px; font-weight: 600; }
+  main { max-width: 900px; margin: 0 auto; padding: 24px; }
+  .login { max-width: 360px; margin: 80px auto; background: #fff; border: 1px solid #E4E0D3; border-radius: 8px; padding: 24px; }
+  input { width: 100%; padding: 10px; border: 1px solid #DEDACD; border-radius: 6px; font-size: 14px; margin: 10px 0; }
+  button { background: #3B6B2E; color: #fff; border: 0; border-radius: 6px; padding: 10px 14px; font-size: 14px; cursor: pointer; }
+  .lead { background: #fff; border: 1px solid #E4E0D3; border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+  .lead .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .lead h3 { margin: 0; font-size: 16px; }
+  .meta { color: #6B6656; font-size: 13px; margin-top: 4px; line-height: 1.5; }
+  select { padding: 6px; border: 1px solid #DEDACD; border-radius: 6px; }
+  a { color: #3B6B2E; }
+  .new { border-left: 4px solid #3B6B2E; }
+  .err { color: #9A3B23; font-size: 13px; }
+</style>
+</head>
+<body>
+<header>ClearBid &middot; Quote requests</header>
+<main id="main"></main>
+<script>
+const main = document.getElementById('main');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+let token = sessionStorage.getItem('adminToken') || '';
+
+function showLogin(msg) {
+  main.innerHTML = `<div class="login"><h2 style="margin:0 0 4px">Sign in</h2><p class="meta">Enter your admin password.</p>
+    <input type="password" id="tok" placeholder="Admin password" autofocus />
+    ${msg ? `<p class="err">${esc(msg)}</p>` : ''}<button id="go">Sign in</button></div>`;
+  const go = () => { token = document.getElementById('tok').value; sessionStorage.setItem('adminToken', token); load(); };
+  document.getElementById('go').onclick = go;
+  document.getElementById('tok').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+}
+
+async function api(path, opts = {}) {
+  return fetch(path, { ...opts, headers: { ...(opts.headers || {}), Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' } });
+}
+
+async function load() {
+  const res = await api('/api/leads');
+  if (res.status === 401) { sessionStorage.removeItem('adminToken'); return showLogin('Wrong password.'); }
+  const { leads } = await res.json();
+  if (!leads.length) { main.innerHTML = '<p class="meta">No quote requests yet.</p>'; return; }
+  main.innerHTML = leads.map((l) => `
+    <div class="lead ${l.status === 'new' ? 'new' : ''}">
+      <div class="top"><h3>${esc(l.name)}</h3>
+        <select data-id="${esc(l.id)}">${['new','contacted','won','lost'].map((s) => `<option ${s === l.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div>
+      <div class="meta">${new Date(l.created_at).toLocaleString()}<br>
+        <a href="tel:${esc(l.phone)}">${esc(l.phone)}</a> &middot; <a href="mailto:${esc(l.email)}">${esc(l.email)}</a> &middot; prefers ${esc(l.contact)}<br>
+        <b>Property:</b> ${esc(l.address)}<br><b>Needs:</b> ${esc(l.needs)}
+        ${l.details ? `<div style="white-space:pre-wrap;margin-top:4px;"><b>Details:</b>\n${esc(l.details)}</div>` : ''}</div>
+    </div>`).join('');
+  main.querySelectorAll('select').forEach((sel) => sel.onchange = async () => {
+    await api('/api/leads/' + sel.dataset.id, { method: 'PATCH', body: JSON.stringify({ status: sel.value }) });
+    load();
+  });
+}
+
+token ? load() : showLogin();
+</script>
+</body>
+</html>

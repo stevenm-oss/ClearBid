@@ -1,0 +1,8 @@
+{
+  "name": "clean-and-clear-platform-server",
+  "version": "1.0.0",
+  "description": "Quote-request intake, secure customer pay links, Stripe payment recording, and a database for the ClearBid platform.",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=22.13" }
+}

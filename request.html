@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" />
+<title>Request a Free Estimate | ClearBid</title>
+<style>
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  --navy: #112240;
+  --accent: #3B6B2E;
+  --green: #3B6B2E;
+  --green-light: #6B9A53;
+  --stone: #F1EFE7;
+  --card: #FAF8F1;
+  --line: #E4E0D3;
+  --muted: #6B6656;
+  --field: #FDFCF8;
+  --sel-bg: #112240;
+  --sel-fg: #FFFFFF;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --navy: #E8ECF4; --accent: #8DBF72; --stone: #0C1830; --card: #13223D;
+    --line: #26385A; --muted: #A3AEC2; --field: #0E1B33; --sel-bg: #6B9A53; --sel-fg: #0C1830;
+  }
+}
+:root[data-theme="dark"] {
+  --navy: #E8ECF4; --accent: #8DBF72; --stone: #0C1830; --card: #13223D;
+  --line: #26385A; --muted: #A3AEC2; --field: #0E1B33; --sel-bg: #6B9A53; --sel-fg: #0C1830;
+}
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+
+body {
+  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: var(--stone);
+  color: var(--navy);
+  line-height: 1.5;
+}
+
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 32px; }
+
+header {
+  padding: 28px 32px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+}
+header img { width: 34px; height: 34px; border-radius: 6px; display: block; }
+header .word { font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif; font-weight: 700; font-size: 19px; letter-spacing: 0.02em; color: var(--navy); }
+header .tag { font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif; font-weight: 500; font-size: 12px; letter-spacing: 0.06em; color: var(--muted); margin-left: 4px; }
+
+main.hero {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 56px 32px 80px;
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 56px;
+  align-items: start;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  margin-bottom: 20px;
+}
+.eyebrow .rule { width: 28px; height: 2px; background: var(--accent); display: block; }
+
+h1 {
+  font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif;
+  font-weight: 700;
+  font-size: 52px;
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+  color: var(--navy);
+  text-transform: uppercase;
+  margin-bottom: 22px;
+}
+h1 .accent { color: var(--accent); }
+
+.lede {
+  font-size: 16px;
+  color: var(--muted);
+  max-width: 46ch;
+  margin-bottom: 32px;
+}
+
+.stats {
+  display: flex;
+  gap: 0;
+  flex-wrap: wrap;
+}
+.stat {
+  padding: 0 20px;
+  border-left: 1px solid var(--line);
+}
+.stat:first-child { padding-left: 0; border-left: none; }
+.stat .big { font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif; font-weight: 600; font-size: 17px; color: var(--navy); }
+.stat .small { font-size: 11px; letter-spacing: 0.04em; color: var(--muted); text-transform: uppercase; margin-top: 2px; }
+
+.schedule-link {
+  display: inline-block;
+  margin-top: 28px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px solid var(--green-light);
+  padding-bottom: 2px;
+}
+.schedule-link:hover { color: var(--navy); border-color: var(--navy); }
+
+
+.brandtext { display: flex; flex-direction: column; gap: 3px; }
+.brandline { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+header .tag { margin-left: 0; }
+.vet { display: flex; align-items: center; gap: 7px; font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif; font-weight: 600; font-size: 11px; letter-spacing: 0.08em; color: var(--muted); }
+.vet .flag { display: block; border-radius: 1px; box-shadow: 0 0 0 1px rgba(128,128,128,0.35); }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 32px;
+}
+.card h2 {
+  font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif;
+  font-weight: 600;
+  font-size: 21px;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  color: var(--navy);
+  margin-bottom: 4px;
+}
+.card .req-note { font-size: 12.5px; color: var(--muted); margin-bottom: 24px; }
+
+label {
+  display: block;
+  font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--navy);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.field { margin-bottom: 18px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+input[type="text"], input[type="tel"], input[type="email"], textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--field);
+  border-radius: 6px;
+  padding: 11px 12px;
+  font-size: 14px;
+  font-family: 'Inter', sans-serif;
+  color: var(--navy);
+}
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.7; }
+input:focus, textarea:focus {
+  outline: none;
+  border-color: var(--green-light);
+  box-shadow: 0 0 0 3px rgba(107,154,83,0.15);
+}
+textarea { resize: vertical; min-height: 84px; }
+
+.pill-group { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill {
+  border: 1px solid var(--line);
+  background: var(--field);
+  color: var(--navy);
+  font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 9px 16px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+.pill:hover { border-color: var(--green-light); }
+.pill.selected { background: var(--sel-bg); border-color: var(--sel-bg); color: var(--sel-fg); }
+
+.contact-group { display: flex; gap: 8px; }
+.contact-pill {
+  flex: 1;
+  border: 1px solid var(--line);
+  background: var(--field);
+  color: var(--navy);
+  font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 12px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: center;
+}
+.contact-pill.selected { background: var(--sel-bg); border-color: var(--sel-bg); color: var(--sel-fg); }
+
+.submit-btn {
+  width: 100%;
+  margin-top: 24px;
+  background: var(--green);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 14px;
+  font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.submit-btn:hover { background: #2E5423; }
+.submit-btn:disabled { opacity: 0.5; cursor: default; }
+
+.form-note {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 10px;
+  text-align: center;
+}
+
+.success {
+  display: none;
+  text-align: center;
+  padding: 40px 10px;
+}
+.success .mark {
+  width: 46px; height: 46px; border-radius: 50%;
+  background: var(--green); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 16px; font-size: 22px;
+}
+.success h3 {
+  font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif;
+  font-size: 19px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.success p { color: var(--muted); font-size: 14px; }
+
+.error-text { font-size: 12px; color: #C4563A; margin-top: -10px; margin-bottom: 14px; }
+
+@media (max-width: 860px) {
+  main.hero { grid-template-columns: 1fr; }
+  h1 { font-size: 38px; }
+}
+
+.back { display:inline-block; font-size:13px; color: var(--muted); text-decoration:none; margin-bottom:12px; }
+.back:hover { color: var(--accent); }
+.section-h { font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif; font-weight:600; font-size:13px; letter-spacing:0.05em; text-transform:uppercase; color: var(--navy); margin: 22px 0 14px; padding-bottom:6px; border-bottom:1px solid var(--line); }
+.help { font-size:11.5px; color: var(--muted); margin-top:6px; }
+input[type="number"] { width:100%; border:1px solid var(--line); background: var(--field); border-radius:6px; padding:11px 12px; font-size:14px; font-family:'Inter',sans-serif; color: var(--navy); }
+input[type="number"]:focus { outline:none; border-color: var(--green-light); box-shadow:0 0 0 3px rgba(107,154,83,0.15); }
+.svc-list { display:flex; flex-direction:column; gap:10px; margin-top:6px; }
+.svc-link { display:block; text-decoration:none; border:1px solid var(--line); background: var(--field); border-radius:8px; padding:14px 16px; color: var(--navy); }
+.svc-link:hover { border-color: var(--green-light); }
+.svc-name { display:block; font-family:'Oswald','Arial Narrow',Impact,sans-serif; font-weight:600; font-size:16px; letter-spacing:0.02em; text-transform:uppercase; }
+.svc-blurb { display:block; font-size:13px; color: var(--muted); margin-top:3px; }
+.foot { max-width:1180px; margin:0 auto; padding: 0 32px 40px; font-size:12px; color: var(--muted); }
+#booking-box { margin: 4px 0 18px; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.bk-title { font-family: 'Oswald','Arial Narrow',Impact,sans-serif; font-weight: 600; font-size: 14px; letter-spacing: .04em; text-transform: uppercase; color: var(--navy); margin: 0 0 4px; }
+.bk-help { font-size: 12px; color: var(--muted); margin: 0 0 12px; line-height: 1.5; }
+.bk-none { font-size: 13px; color: var(--muted); margin: 0; }
+.bk-dates { display: flex; align-items: stretch; gap: 6px; }
+.bk-chips { display: flex; gap: 6px; flex: 1; min-width: 0; }
+.bk-chip { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 8px 2px; border: 1px solid var(--line); background: var(--field); color: var(--navy); border-radius: 8px; cursor: pointer; font-family: 'Inter', sans-serif; }
+.bk-chip span { font-size: 10px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.bk-chip b { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.bk-chip.on { background: var(--sel-bg); color: var(--sel-fg); border-color: var(--sel-bg); }
+.bk-chip.on span { color: var(--sel-fg); opacity: .8; }
+.bk-nav { width: 30px; border: 1px solid var(--line); background: var(--field); color: var(--navy); border-radius: 8px; cursor: pointer; font-size: 18px; line-height: 1; }
+.bk-nav:disabled { opacity: .35; cursor: default; }
+.bk-times { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.bk-time { padding: 8px 12px; border: 1px solid var(--line); background: var(--field); color: var(--navy); border-radius: 20px; font-size: 13px; cursor: pointer; font-family: 'Inter', sans-serif; }
+.bk-time.on { background: var(--sel-bg); color: var(--sel-fg); border-color: var(--sel-bg); }
+.bk-picked { font-size: 13px; color: var(--navy); margin: 12px 0 0; }
+.bk-clear { background: none; border: 0; color: var(--accent); text-decoration: underline; cursor: pointer; font-size: 12px; padding: 0 0 0 6px; }
+.bk-done { margin-top: 14px; padding: 12px 14px; border-radius: 8px; background: rgba(107,154,83,.15); text-align: left; font-size: 14px; }
+.bk-done p { margin: 4px 0; }
+.bk-done-when { font-weight: 700; font-size: 16px !important; }
+.bk-link { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<header>
+  <img src="/logo.png" alt="Your Landscaping Company logo" />
+  <div class="brandtext">
+    <div class="brandline"><span class="word">CLEARBID</span><span class="tag">IRRIGATION &amp; LANDSCAPE</span></div>
+    <div class="vet"><svg class="flag" viewBox="0 0 19 10" width="19" height="10" role="img" aria-label="American flag"><rect y="0.000" width="19" height="1.429" fill="#B22234"/><rect y="1.429" width="19" height="1.429" fill="#FFFFFF"/><rect y="2.857" width="19" height="1.429" fill="#B22234"/><rect y="4.286" width="19" height="1.429" fill="#FFFFFF"/><rect y="5.714" width="19" height="1.429" fill="#B22234"/><rect y="7.143" width="19" height="1.429" fill="#FFFFFF"/><rect y="8.571" width="19" height="1.429" fill="#B22234"/><rect width="8" height="5.72" fill="#3C3B6E"/><circle cx="1.10" cy="0.95" r="0.35" fill="#FFFFFF"/><circle cx="2.55" cy="0.95" r="0.35" fill="#FFFFFF"/><circle cx="4.00" cy="0.95" r="0.35" fill="#FFFFFF"/><circle cx="5.45" cy="0.95" r="0.35" fill="#FFFFFF"/><circle cx="6.90" cy="0.95" r="0.35" fill="#FFFFFF"/><circle cx="1.10" cy="2.15" r="0.35" fill="#FFFFFF"/><circle cx="2.55" cy="2.15" r="0.35" fill="#FFFFFF"/><circle cx="4.00" cy="2.15" r="0.35" fill="#FFFFFF"/><circle cx="5.45" cy="2.15" r="0.35" fill="#FFFFFF"/><circle cx="6.90" cy="2.15" r="0.35" fill="#FFFFFF"/><circle cx="1.10" cy="3.35" r="0.35" fill="#FFFFFF"/><circle cx="2.55" cy="3.35" r="0.35" fill="#FFFFFF"/><circle cx="4.00" cy="3.35" r="0.35" fill="#FFFFFF"/><circle cx="5.45" cy="3.35" r="0.35" fill="#FFFFFF"/><circle cx="6.90" cy="3.35" r="0.35" fill="#FFFFFF"/><circle cx="1.10" cy="4.55" r="0.35" fill="#FFFFFF"/><circle cx="2.55" cy="4.55" r="0.35" fill="#FFFFFF"/><circle cx="4.00" cy="4.55" r="0.35" fill="#FFFFFF"/><circle cx="5.45" cy="4.55" r="0.35" fill="#FFFFFF"/><circle cx="6.90" cy="4.55" r="0.35" fill="#FFFFFF"/></svg><span>VETERAN OWNED</span></div>
+  </div>
+</header>
+
+<main class="hero" id="root"></main>
+<noscript><p style="padding:24px;">Please call us at 555-555-0100 to request an estimate.</p></noscript>
+<div class="foot">ClearBid &middot; Insured &amp; Bonded &middot; 555-555-0100 &middot; </div>
+<script>
+const PHONE_DISPLAY = '555-555-0100';
+const TIMELINE = { k: 'timeline', label: 'Timeline', type: 'single', options: ['As soon as possible', 'Within a month', '1 to 3 months', 'Just planning'] };
+const SUN = { k: 'sun', label: 'Sun exposure', type: 'single', options: ['Full sun', 'Part shade', 'Mostly shade'] };
+const YNU = ['Yes', 'No', 'Not sure'];
+
+const SERVICES = [
+  { slug: 'sod', name: 'Sod installation', plain: 'Tell us about<br>the lawn.', blurb: 'New sod for a fresh, even lawn',
+    lede: 'A few quick details help us estimate your sod project. Not sure about something? Skip it and we will measure and talk it through with you.',
+    fields: [
+      { k: 'area', label: 'Approximate area (sq ft)', type: 'number', placeholder: 'Not sure? Leave blank and we will measure.' },
+      { k: 'grass', label: 'Grass type', type: 'single', options: ['Bermuda', 'St. Augustine', 'Zoysia', 'Buffalo', 'Not sure, recommend one'] },
+      { k: 'removal', label: 'Existing lawn to remove?', type: 'single', options: ['Yes, remove old lawn', 'No, bare dirt', 'Not sure'] },
+      SUN,
+      { k: 'irrigation', label: 'Sprinkler system on the property?', type: 'single', options: YNU },
+      TIMELINE,
+    ] },
+  { slug: 'flowerbed', name: 'Flowerbed', plain: 'Tell us about<br>the beds.', blurb: 'Bed prep, mulch, edging, and plants',
+    lede: 'A few quick details help us estimate your flowerbed project. Not sure about something? Skip it and we will talk it through with you.',
+    fields: [
+      { k: 'area', label: 'Approximate bed area (sq ft)', type: 'number', placeholder: 'Not sure? Leave blank and we will measure.' },
+      { k: 'kind', label: 'Project type', type: 'single', options: ['New bed', 'Refresh existing bed'] },
+      { k: 'cover', label: 'Mulch or rock', type: 'single', options: ['Mulch', 'River rock / stone', 'Not sure'] },
+      { k: 'edging', label: 'Edging', type: 'single', options: ['None', 'Steel', 'Stone / brick', 'Not sure'] },
+      { k: 'plants', label: 'Plants', type: 'single', options: ['Include plants', 'No plants', 'Need design help'] },
+      SUN,
+      TIMELINE,
+    ] },
+  { slug: 'fence', name: 'Wood fence', plain: 'Tell us about<br>the fence.', blurb: 'New wood fence, gates, and replacement',
+    lede: 'A few quick details help us estimate your fence. Not sure about something? Skip it and we will measure and talk it through with you.',
+    fields: [
+      { k: 'length', label: 'Approximate length (linear ft)', type: 'number', placeholder: 'Not sure? Leave blank and we will measure.' },
+      { k: 'height', label: 'Height', type: 'single', options: ['4 ft', '6 ft', '8 ft', 'Not sure'] },
+      { k: 'style', label: 'Style', type: 'single', options: ['Picket', 'Privacy', 'Board-on-board', 'Horizontal', 'Not sure'] },
+      { k: 'walk', label: 'Walk gates', type: 'number', placeholder: '0' },
+      { k: 'drive', label: 'Double / drive gates', type: 'number', placeholder: '0' },
+      { k: 'old', label: 'Remove an old fence?', type: 'single', options: ['Yes', 'No'] },
+      { k: 'hoa', label: 'Does an HOA need to approve it?', type: 'single', options: YNU },
+      TIMELINE,
+    ] },
+  { slug: 'wall', name: 'Retaining wall', plain: 'Tell us about<br>the wall.', blurb: 'Block, stone, or timber retaining walls',
+    lede: 'A few quick details help us estimate your retaining wall. Not sure about something? Skip it and we will measure and talk it through with you.',
+    fields: [
+      { k: 'length', label: 'Approximate length (ft)', type: 'number', placeholder: 'Leave blank if unsure' },
+      { k: 'height', label: 'Approximate height (ft)', type: 'number', placeholder: 'Leave blank if unsure', help: 'Walls taller than about 4 ft usually need engineered plans and a permit. We will walk you through it.' },
+      { k: 'material', label: 'Material', type: 'single', options: ['Block', 'Natural stone', 'Timber', 'Not sure'] },
+      { k: 'purpose', label: 'What is it for?', type: 'single', options: ['Stop erosion / level the yard', 'Planter or decorative', 'Support a driveway or structure', 'Other'] },
+      { k: 'replace', label: 'Replacing an existing wall?', type: 'single', options: ['Yes', 'No'] },
+      { k: 'drainage', label: 'Water collects in this area?', type: 'single', options: ['Yes', 'No', 'Not sure'] },
+      TIMELINE,
+    ] },
+  { slug: 'renovation', name: 'Full landscape renovation', plain: 'Tell us about<br>the project.', blurb: 'Complete yard makeovers, start to finish',
+    lede: 'Pick everything you are thinking about. A few quick details help us plan your renovation. Skip anything you are not sure about.',
+    fields: [
+      { k: 'scope', label: 'What would you like done?', type: 'multi', options: ['Demolition & clearing', 'Grading & drainage', 'Sod / turf', 'Flowerbeds & plants', 'Trees', 'Irrigation', 'Landscape lighting', 'Patio / walkway', 'Fence', 'Retaining wall'] },
+      { k: 'size', label: 'Approximate yard size', type: 'single', options: ['Under 2,000 sq ft', '2,000 to 5,000 sq ft', '5,000 to 10,000 sq ft', 'Over 10,000 sq ft', 'Not sure'] },
+      { k: 'budget', label: 'Budget range (optional)', type: 'single', options: ['Under $5,000', '$5,000 to $15,000', '$15,000 to $40,000', '$40,000 and up', 'Prefer to discuss'] },
+      TIMELINE,
+    ] },
+];
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+window.Booking = (function () {
+  var cfg = null, dates = [], page = 0, pick = { date: null, time: null }, bound = false, PAGE = 6;
+  var WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function box() { return document.getElementById('booking-box'); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function t12(t) { var h = +t.slice(0, 2); return (h % 12 || 12) + ':' + t.slice(3, 5) + ' ' + (h < 12 ? 'AM' : 'PM'); }
+  function parts(d) { var dt = new Date(d + 'T00:00:00Z'); return { wd: WD[dt.getUTCDay()], mo: MO[dt.getUTCMonth()], day: dt.getUTCDate() }; }
+  function label(d, t) { var p = parts(d); return p.wd + ', ' + p.mo + ' ' + p.day + ' at ' + t12(t); }
+  function dur(m) { return m < 60 ? m + ' minutes' : (m % 60 === 0 ? (m / 60) + (m === 60 ? ' hour' : ' hours') : (m / 60).toFixed(1) + ' hours'); }
+  function render() {
+    var b = box(); if (!b) return;
+    b.style.display = '';
+    var h = '<p class="bk-title">Pick a time for your free estimate visit</p>';
+    h += '<p class="bk-help">' + (cfg.required ? 'Choose a day and time that works for you.' : 'Optional. Or skip this and we will call you to set a time.') + ' Times are in ' + esc(cfg.tzLabel) + '. Visits take about ' + dur(cfg.durationMinutes) + '.</p>';
+    if (!dates.length) {
+      h += '<p class="bk-none">No online times are open right now. Send your request and we will call you to set a time.</p>';
+    } else {
+      var start = page * PAGE, shown = dates.slice(start, start + PAGE);
+      h += '<div class="bk-dates"><button type="button" class="bk-nav" data-nav="-1" aria-label="Earlier days"' + (page === 0 ? ' disabled' : '') + '>&lsaquo;</button><div class="bk-chips">';
+      shown.forEach(function (d) { var p = parts(d); h += '<button type="button" class="bk-chip' + (pick.date === d ? ' on' : '') + '" data-date="' + d + '"><span>' + p.wd + '</span><b>' + p.mo + ' ' + p.day + '</b></button>'; });
+      h += '</div><button type="button" class="bk-nav" data-nav="1" aria-label="Later days"' + (start + PAGE >= dates.length ? ' disabled' : '') + '>&rsaquo;</button></div>';
+      if (pick.date) {
+        h += '<div class="bk-times">';
+        (cfg.days[pick.date] || []).forEach(function (t) { h += '<button type="button" class="bk-time' + (pick.time === t ? ' on' : '') + '" data-time="' + t + '">' + t12(t) + '</button>'; });
+        h += '</div>';
+      }
+      if (pick.date && pick.time) h += '<p class="bk-picked">You picked <b>' + esc(label(pick.date, pick.time)) + '</b>' + (cfg.required ? '' : ' <button type="button" class="bk-clear" data-clear="1">Clear</button>') + '</p>';
+    }
+    b.innerHTML = h;
+  }
+  function bind() {
+    if (bound) return; bound = true;
+    box().addEventListener('click', function (e) {
+      var nav = e.target.closest('[data-nav]'), chip = e.target.closest('[data-date]'), time = e.target.closest('[data-time]'), clr = e.target.closest('[data-clear]');
+      if (nav && !nav.disabled) { page = Math.max(0, page + Number(nav.dataset.nav)); render(); }
+      else if (chip) { if (pick.date !== chip.dataset.date) pick.time = null; pick.date = chip.dataset.date; render(); }
+      else if (time) { pick.time = time.dataset.time; render(); }
+      else if (clr) { pick.date = null; pick.time = null; render(); }
+    });
+  }
+  function load() {
+    var b = box(); if (!b) return Promise.resolve();
+    bind();
+    return fetch('/api/public/availability').then(function (r) { return r.json(); }).catch(function () { return { enabled: false }; }).then(function (c) {
+      cfg = c;
+      if (!cfg.enabled) { b.innerHTML = ''; b.style.display = 'none'; pick = { date: null, time: null }; return; }
+      dates = Object.keys(cfg.days || {}).sort();
+      if (pick.date && !(cfg.days[pick.date] || []).includes(pick.time)) { if (!(cfg.days[pick.date] || []).length) pick.date = null; pick.time = null; }
+      if (page * PAGE >= dates.length) page = 0;
+      render();
+    });
+  }
+  function icsHref(a) {
+    var f = function (d, t) { return d.replace(/-/g, '') + 'T' + t.replace(':', '') + '00'; };
+    var lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ClearBid//Booking//EN', 'BEGIN:VEVENT', 'UID:' + Date.now() + '@clearbid', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, ''),
+      'DTSTART:' + f(a.date, a.time), 'DTEND:' + f(a.date, a.end), 'SUMMARY:Free estimate visit - Your Landscaping Company', 'LOCATION:' + String(a.address || '').replace(/([,;\\])/g, '\\$1'), 'END:VEVENT', 'END:VCALENDAR'];
+    return 'data:text/calendar;charset=utf-8,' + encodeURIComponent(lines.join('\r\n'));
+  }
+  function confirmation(j) {
+    if (!j || !j.appointment) return '';
+    var a = j.appointment;
+    return '<div class="bk-done"><p class="bk-done-when">' + esc(a.label) + ' (' + esc(a.tz) + ')</p><p>' + esc(a.address) + '</p>' +
+      '<p><a class="bk-link" download="estimate-visit.ics" href="' + icsHref(a) + '">Add to my calendar</a>' + (j.manageUrl ? ' &middot; <a class="bk-link" href="' + esc(j.manageUrl) + '">Need to cancel?</a>' : '') + '</p>' +
+      '<p style="font-size:12px;opacity:.8">A confirmation email is on its way.</p></div>';
+  }
+  return { init: load, refresh: load, value: function () { return pick.date && pick.time ? { date: pick.date, time: pick.time } : null; },
+           required: function () { return !!(cfg && cfg.enabled && cfg.required); }, confirmation: confirmation };
+})();
+
+const root = document.getElementById('root');
+const slug = (location.pathname.replace(/\/+$/, '').split('/').pop() || '').toLowerCase();
+const svc = SERVICES.find((s) => s.slug === slug);
+
+const STATS = '<div class="stats"><div class="stat"><div class="big">DFW</div><div class="small">Service area</div></div><div class="stat"><div class="big">Sod &middot; Turf</div><div class="small">Install specialty</div></div><div class="stat"><div class="big">Beds &middot; Hardscape</div><div class="small">Full builds</div></div></div>' +
+  '<a href="https://app.acuityscheduling.com/schedule.php?owner=38494179" target="_blank" rel="noopener" class="schedule-link">Prefer to pick a time yourself? Schedule a free consultation &rarr;</a>';
+
+function renderChooser() {
+  document.title = 'Request a Free Estimate | Your Landscaping Company';
+  root.innerHTML =
+    '<div><div class="eyebrow"><span class="rule"></span> SERVING DALLAS &ndash; FORT WORTH</div>' +
+    '<h1>Pick your<br>project.<br><span class="accent">We&rsquo;ll take it<br>from there.</span></h1>' +
+    '<p class="lede">Choose the job that fits and answer a few quick questions. We&rsquo;ll follow up by phone, text, or email.</p>' + STATS + '</div>' +
+    '<div class="card"><h2>Request a Free Estimate</h2><p class="req-note">What are you planning?</p><div class="svc-list">' +
+    SERVICES.map((s) => '<a class="svc-link" href="/request/' + s.slug + '"><span class="svc-name">' + esc(s.name) + '</span><span class="svc-blurb">' + esc(s.blurb) + '</span></a>').join('') +
+    '</div><p class="form-note" style="margin-top:16px;">Not sure what you need? <a href="/quote" style="color:var(--accent);">Use the quick quote form</a>.</p></div>';
+}
+
+function fieldHTML(f) {
+  const id = 'f_' + f.k;
+  const help = f.help ? '<p class="help">' + esc(f.help) + '</p>' : '';
+  if (f.type === 'number') return '<div class="field"><label for="' + id + '">' + esc(f.label) + '</label><input type="number" min="0" inputmode="decimal" id="' + id + '" placeholder="' + esc(f.placeholder || '') + '" />' + help + '</div>';
+  const pills = f.options.map((o) => '<button type="button" class="pill" data-k="' + f.k + '" data-v="' + esc(o) + '">' + esc(o) + '</button>').join('');
+  return '<div class="field"><label>' + esc(f.label) + '</label><div class="pill-group" data-type="' + f.type + '" data-k="' + f.k + '">' + pills + '</div>' + help + '</div>';
+}
+
+function renderForm(s) {
+  document.title = 'Request a Free ' + s.name + ' Estimate | Your Landscaping Company';
+  root.innerHTML =
+    '<div><div class="eyebrow"><span class="rule"></span> SERVING DALLAS &ndash; FORT WORTH</div>' +
+    '<h1>' + s.plain + '<br><span class="accent">We&rsquo;ll take it<br>from there.</span></h1>' +
+    '<p class="lede">' + esc(s.lede) + '</p>' + STATS + '</div>' +
+    '<div class="card"><div id="form-view"><a class="back" href="/request">&larr; All services</a>' +
+    '<h2>Free ' + esc(s.name) + ' Estimate</h2><p class="req-note">Fields marked * are required.</p>' +
+    '<form id="req-form" novalidate>' +
+    '<input type="text" id="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0;width:0;" />' +
+    '<div class="field"><label for="fullName">Full Name *</label><input type="text" id="fullName" autocomplete="name" /></div>' +
+    '<div class="row2"><div class="field"><label for="phone">Phone *</label><input type="tel" id="phone" placeholder="(214) 555-0100" autocomplete="tel" /></div>' +
+    '<div class="field"><label for="email">Email *</label><input type="email" id="email" autocomplete="email" /></div></div>' +
+    '<div class="field"><label for="address">Property Address or City *</label><input type="text" id="address" placeholder="Street, or just city/ZIP" autocomplete="street-address" /></div>' +
+    '<p class="section-h">About the project</p>' + s.fields.map(fieldHTML).join('') +
+    '<div class="field"><label for="notes">Anything else we should know?</label><textarea id="notes" placeholder="Gate codes, pets, access, ideas, photos you can send later..."></textarea></div>' +
+    '<div id="booking-box" style="display:none;"></div>' +
+    '<div class="field"><label>Preferred Contact</label><div class="contact-group" id="contact-group"><button type="button" class="contact-pill selected" data-value="Phone call">Phone Call</button><button type="button" class="contact-pill" data-value="Text">Text</button><button type="button" class="contact-pill" data-value="Email">Email</button></div></div>' +
+    '<p class="error-text" id="form-error" style="display:none;"></p>' +
+    '<button type="submit" class="submit-btn" id="submit-btn">Request my estimate</button></form></div>' +
+    '<div class="success" id="success-view"><div class="mark">&#10003;</div><h3>Request received</h3><p id="success-text">Thanks &mdash; we&rsquo;ll follow up by phone, text, or email. Need us sooner? Call <a href="tel:5555550100" style="color:var(--accent);">' + PHONE_DISPLAY + '</a>.</p><div id="appt-confirm"></div><p style="margin-top:14px;"><a href="/request" style="color:var(--accent);">Request another service</a></p></div>' +
+    '<div class="success" id="fallback-view"><h3>We couldn&rsquo;t send that</h3><p>Please call <a href="tel:5555550100" style="color:var(--accent);">' + PHONE_DISPLAY + '</a> or email <a href="mailto:" style="color:var(--accent);"></a> and paste in the request below.</p>' +
+    '<button type="button" class="pill" id="copy-btn" style="margin-top:12px;">Copy request</button><p class="form-note" id="copy-note" style="margin-top:8px;"></p><textarea id="summary" readonly rows="8" style="margin-top:12px;text-align:left;"></textarea></div></div>';
+  wireForm(s);
+  Booking.init();
+}
+
+function wireForm(s) {
+  const answers = {};
+  let contact = 'Phone call';
+  const form = document.getElementById('req-form');
+  const clearErr = () => { document.getElementById('form-error').style.display = 'none'; };
+  form.addEventListener('input', clearErr);
+  form.addEventListener('click', clearErr);
+  form.addEventListener('click', (e) => {
+    const pill = e.target.closest('.pill');
+    if (pill && pill.dataset.k) {
+      const group = pill.parentElement; const k = pill.dataset.k; const v = pill.dataset.v;
+      if (group.dataset.type === 'multi') {
+        const set = new Set(answers[k] || []); set.has(v) ? set.delete(v) : set.add(v); answers[k] = [...set]; pill.classList.toggle('selected');
+      } else {
+        const was = answers[k] === v; [...group.children].forEach((c) => c.classList.remove('selected'));
+        if (was) { answers[k] = ''; } else { answers[k] = v; pill.classList.add('selected'); }
+      }
+      return;
+    }
+    const cp = e.target.closest('.contact-pill');
+    if (cp) { contact = cp.dataset.value; [...cp.parentElement.children].forEach((c) => c.classList.remove('selected')); cp.classList.add('selected'); }
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const val = (id) => document.getElementById(id).value.trim();
+    const err = document.getElementById('form-error'); err.style.display = 'none';
+    const f = { name: val('fullName'), phone: val('phone'), email: val('email'), address: val('address'), website: val('website') };
+    if (!f.name || !f.phone || !f.email || !f.address) { err.textContent = 'Fill in your name, phone, email, and property address to continue.'; err.style.display = 'block'; return; }
+    const lines = [];
+    s.fields.forEach((fd) => {
+      let v = '';
+      if (fd.type === 'number') v = val('f_' + fd.k); else if (fd.type === 'multi') v = (answers[fd.k] || []).join(', '); else v = answers[fd.k] || '';
+      if (v) lines.push(fd.label + ': ' + v);
+    });
+    const notes = val('notes'); if (notes) lines.push('Notes: ' + notes);
+    const visit = Booking.value();
+    if (Booking.required() && !visit) { err.textContent = 'Please pick a date and time for your visit.'; err.style.display = 'block'; return; }
+    const payload = { name: f.name, phone: f.phone, email: f.email, address: f.address, needs: [s.name], details: lines.join('\n'), contact, website: f.website };
+    if (visit) payload.appointment = visit;
+    const btn = document.getElementById('submit-btn'); btn.disabled = true; btn.textContent = 'Sending...';
+    try {
+      const res = await fetch('/api/leads', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      if (res.status === 400) { const j = await res.json(); err.textContent = j.error || 'Please check your details and try again.'; err.style.display = 'block'; btn.disabled = false; btn.textContent = 'Request my estimate'; return; }
+      if (res.status === 409) { const j = await res.json(); err.textContent = j.error || 'That time is no longer open. Please pick another.'; err.style.display = 'block'; btn.disabled = false; btn.textContent = 'Request my estimate'; Booking.refresh(); return; }
+      if (!res.ok) throw new Error('send failed');
+      const done = await res.json().catch(() => ({}));
+      document.getElementById('form-view').style.display = 'none'; document.getElementById('success-view').style.display = 'block'; window.scrollTo(0, 0);
+      if (done.appointment) { document.querySelector('#success-view h3').textContent = 'Your visit is booked'; document.getElementById('success-text').innerHTML = 'Thanks &mdash; we will see you then. Need to change it? Call <a href="tel:5555550100" style="color:var(--accent);">' + PHONE_DISPLAY + '</a>.'; document.getElementById('appt-confirm').innerHTML = Booking.confirmation(done); }
+    } catch (x) {
+      document.getElementById('summary').value = ['Estimate request: ' + s.name, 'Name: ' + f.name, 'Phone: ' + f.phone, 'Email: ' + f.email, 'Property: ' + f.address, '', payload.details, '', 'Preferred contact: ' + contact].concat(payload.appointment ? ['Wanted visit time: ' + payload.appointment.date + ' ' + payload.appointment.time] : []).join('\n');
+      document.getElementById('form-view').style.display = 'none'; document.getElementById('fallback-view').style.display = 'block';
+      document.getElementById('copy-btn').addEventListener('click', async () => {
+        const ta = document.getElementById('summary'); const note = document.getElementById('copy-note');
+        try { await navigator.clipboard.writeText(ta.value); note.textContent = 'Copied.'; } catch (y) { ta.focus(); ta.select(); note.textContent = 'Select the text below and copy it.'; }
+      });
+    }
+  });
+}
+
+svc ? renderForm(svc) : renderChooser();
+</script>
+</body>
+</html>

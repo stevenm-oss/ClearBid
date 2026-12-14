@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="robots" content="noindex" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" />
+<title>Your Estimate | ClearBid</title>
+<style>
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  --navy: #112240;
+  --accent: #3B6B2E;
+  --green: #3B6B2E;
+  --green-light: #6B9A53;
+  --stone: #F1EFE7;
+  --card: #FAF8F1;
+  --line: #E4E0D3;
+  --muted: #6B6656;
+  --field: #FDFCF8;
+  --sel-bg: #112240;
+  --sel-fg: #FFFFFF;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --navy: #E8ECF4; --accent: #8DBF72; --stone: #0C1830; --card: #13223D;
+    --line: #26385A; --muted: #A3AEC2; --field: #0E1B33; --sel-bg: #6B9A53; --sel-fg: #0C1830;
+  }
+}
+:root[data-theme="dark"] {
+  --navy: #E8ECF4; --accent: #8DBF72; --stone: #0C1830; --card: #13223D;
+  --line: #26385A; --muted: #A3AEC2; --field: #0E1B33; --sel-bg: #6B9A53; --sel-fg: #0C1830;
+}
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+
+body {
+  font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background: var(--stone);
+  color: var(--navy);
+  line-height: 1.5;
+}
+
+.wrap { max-width: 1180px; margin: 0 auto; padding: 0 32px; }
+
+header {
+  padding: 28px 32px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+}
+header img { width: 34px; height: 34px; border-radius: 6px; display: block; }
+header .word { font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif; font-weight: 700; font-size: 19px; letter-spacing: 0.02em; color: var(--navy); }
+header .tag { font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif; font-weight: 500; font-size: 12px; letter-spacing: 0.06em; color: var(--muted); margin-left: 4px; }
+
+main.hero {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 56px 32px 80px;
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 56px;
+  align-items: start;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  margin-bottom: 20px;
+}
+.eyebrow .rule { width: 28px; height: 2px; background: var(--accent); display: block; }
+
+h1 {
+  font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif;
+  font-weight: 700;
+  font-size: 52px;
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+  color: var(--navy);
+  text-transform: uppercase;
+  margin-bottom: 22px;
+}
+h1 .accent { color: var(--accent); }
+
+.lede {
+  font-size: 16px;
+  color: var(--muted);
+  max-width: 46ch;
+  margin-bottom: 32px;
+}
+
+.stats {
+  display: flex;
+  gap: 0;
+  flex-wrap: wrap;
+}
+.stat {
+  padding: 0 20px;
+  border-left: 1px solid var(--line);
+}
+.stat:first-child { padding-left: 0; border-left: none; }
+.stat .big { font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif; font-weight: 600; font-size: 17px; color: var(--navy); }
+.stat .small { font-size: 11px; letter-spacing: 0.04em; color: var(--muted); text-transform: uppercase; margin-top: 2px; }
+
+.schedule-link {
+  display: inline-block;
+  margin-top: 28px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--accent);
+  text-decoration: none;
+  border-bottom: 1px solid var(--green-light);
+  padding-bottom: 2px;
+}
+.schedule-link:hover { color: var(--navy); border-color: var(--navy); }
+
+
+.brandtext { display: flex; flex-direction: column; gap: 3px; }
+.brandline { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+header .tag { margin-left: 0; }
+.vet { display: flex; align-items: center; gap: 7px; font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif; font-weight: 600; font-size: 11px; letter-spacing: 0.08em; color: var(--muted); }
+.vet .flag { display: block; border-radius: 1px; box-shadow: 0 0 0 1px rgba(128,128,128,0.35); }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 32px;
+}
+.card h2 {
+  font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif;
+  font-weight: 600;
+  font-size: 21px;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  color: var(--navy);
+  margin-bottom: 4px;
+}
+.card .req-note { font-size: 12.5px; color: var(--muted); margin-bottom: 24px; }
+
+label {
+  display: block;
+  font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--navy);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.field { margin-bottom: 18px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+input[type="text"], input[type="tel"], input[type="email"], textarea {
+  width: 100%;
+  border: 1px solid var(--line);
+  background: var(--field);
+  border-radius: 6px;
+  padding: 11px 12px;
+  font-size: 14px;
+  font-family: 'Inter', sans-serif;
+  color: var(--navy);
+}
+input::placeholder, textarea::placeholder { color: var(--muted); opacity: 0.7; }
+input:focus, textarea:focus {
+  outline: none;
+  border-color: var(--green-light);
+  box-shadow: 0 0 0 3px rgba(107,154,83,0.15);
+}
+textarea { resize: vertical; min-height: 84px; }
+
+.pill-group { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill {
+  border: 1px solid var(--line);
+  background: var(--field);
+  color: var(--navy);
+  font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 9px 16px;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s;
+}
+.pill:hover { border-color: var(--green-light); }
+.pill.selected { background: var(--sel-bg); border-color: var(--sel-bg); color: var(--sel-fg); }
+
+.contact-group { display: flex; gap: 8px; }
+.contact-pill {
+  flex: 1;
+  border: 1px solid var(--line);
+  background: var(--field);
+  color: var(--navy);
+  font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  padding: 12px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: center;
+}
+.contact-pill.selected { background: var(--sel-bg); border-color: var(--sel-bg); color: var(--sel-fg); }
+
+.submit-btn {
+  width: 100%;
+  margin-top: 24px;
+  background: var(--green);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 14px;
+  font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.submit-btn:hover { background: #2E5423; }
+.submit-btn:disabled { opacity: 0.5; cursor: default; }
+
+.form-note {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 10px;
+  text-align: center;
+}
+
+.success {
+  display: none;
+  text-align: center;
+  padding: 40px 10px;
+}
+.success .mark {
+  width: 46px; height: 46px; border-radius: 50%;
+  background: var(--green); color: #fff;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 16px; font-size: 22px;
+}
+.success h3 {
+  font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif;
+  font-size: 19px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+.success p { color: var(--muted); font-size: 14px; }
+
+.error-text { font-size: 12px; color: #C4563A; margin-top: -10px; margin-bottom: 14px; }
+
+@media (max-width: 860px) {
+  main.hero { grid-template-columns: 1fr; }
+  h1 { font-size: 38px; }
+}
+
+.back { display:inline-block; font-size:13px; color: var(--muted); text-decoration:none; margin-bottom:12px; }
+.back:hover { color: var(--accent); }
+.section-h { font-family: 'Oswald', 'Arial Narrow', Impact, sans-serif; font-weight:600; font-size:13px; letter-spacing:0.05em; text-transform:uppercase; color: var(--navy); margin: 22px 0 14px; padding-bottom:6px; border-bottom:1px solid var(--line); }
+.help { font-size:11.5px; color: var(--muted); margin-top:6px; }
+input[type="number"] { width:100%; border:1px solid var(--line); background: var(--field); border-radius:6px; padding:11px 12px; font-size:14px; font-family:'Inter',sans-serif; color: var(--navy); }
+input[type="number"]:focus { outline:none; border-color: var(--green-light); box-shadow:0 0 0 3px rgba(107,154,83,0.15); }
+.svc-list { display:flex; flex-direction:column; gap:10px; margin-top:6px; }
+.svc-link { display:block; text-decoration:none; border:1px solid var(--line); background: var(--field); border-radius:8px; padding:14px 16px; color: var(--navy); }
+.svc-link:hover { border-color: var(--green-light); }
+.svc-name { display:block; font-family:'Oswald','Arial Narrow',Impact,sans-serif; font-weight:600; font-size:16px; letter-spacing:0.02em; text-transform:uppercase; }
+.svc-blurb { display:block; font-size:13px; color: var(--muted); margin-top:3px; }
+.foot { max-width:1180px; margin:0 auto; padding: 0 32px 40px; font-size:12px; color: var(--muted); }
+
+main.hero { grid-template-columns: 1fr; padding-top: 36px; }
+.items { border:1px solid var(--line); border-radius:8px; background: var(--field); margin-bottom:6px; }
+.item, .opt { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; padding:12px 14px; border-bottom:1px solid var(--line); font-size:14px; }
+.item:last-child, .opt:last-child { border-bottom:0; }
+.opt { cursor:pointer; align-items:center; margin-bottom:0; text-transform:none; letter-spacing:0; font-family:'Inter',ui-sans-serif,system-ui,sans-serif; font-weight:500; font-size:14px; color: var(--navy); }
+.opt input { width:18px; height:18px; flex:none; accent-color: var(--green); }
+.opt .optd { flex:1; }
+.optp { font-weight:600; white-space:nowrap; }
+.totals { margin: 18px 0 6px; padding: 14px 16px; background: var(--card); border:1px solid var(--line); border-radius:8px; }
+.trow { display:flex; gap:12px; justify-content:space-between; font-size:14px; padding:3px 0; color: var(--muted); }
+.trow.strong { color: var(--navy); font-weight:700; font-size:18px; padding-top:10px; margin-top:6px; border-top:1px solid var(--line); }
+.dep { font-size:13px; margin-top:10px; color: var(--navy); }
+.notes { font-size:13px; color: var(--muted); white-space: pre-wrap; margin: 12px 0; }
+.okbox { margin-top:16px; padding:14px; border-radius:8px; background: rgba(107,154,83,0.15); color: var(--navy); font-size:14px; }
+.section-h { margin-top:22px; }
+
+.outline-btn { width:100%; margin-top:24px; background:transparent; color: var(--accent); border:2px solid var(--accent); border-radius:6px; padding:12px; font-family:'Oswald','Arial Narrow',Impact,sans-serif; font-size:14px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; cursor:pointer; }
+.danger-btn { width:100%; margin-top:24px; background:transparent; color:#C4563A; border:2px solid #C4563A; border-radius:6px; padding:12px; font-family:'Oswald','Arial Narrow',Impact,sans-serif; font-size:14px; font-weight:600; letter-spacing:0.04em; text-transform:uppercase; cursor:pointer; }
+.outline-btn:disabled, .danger-btn:disabled { opacity:0.5; cursor:default; }
+#modes { margin-bottom: 16px; }
+.idesc { display:block; font-size:12px; font-weight:400; color: var(--muted); margin-top:3px; line-height:1.45; white-space:pre-wrap; }
+.imeta { display:block; font-size:11.5px; font-weight:400; color: var(--muted); margin-top:3px; }
+.amt { font-weight:600; white-space:nowrap; }
+.terms { margin-top:16px; padding:12px 14px; border:1px solid var(--line); border-radius:8px; background: var(--field); font-size:11px; line-height:1.55; color: var(--muted); white-space:pre-wrap; }
+.terms b { display:block; color: var(--navy); font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; margin-bottom:5px; }
+.payopts { margin-top:10px; padding-top:8px; border-top:1px dashed var(--line); }
+.payopts .payh { margin:0 0 4px; font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color: var(--navy); }
+.payopts small { color: var(--muted); font-size:11.5px; }
+</style>
+</head>
+<body>
+
+<header>
+  <img src="/logo.png" alt="Your Landscaping Company logo" />
+  <div class="brandtext">
+    <div class="brandline"><span class="word">CLEARBID</span><span class="tag">IRRIGATION &amp; LANDSCAPE</span></div>
+    <div class="vet"><svg class="flag" viewBox="0 0 19 10" width="19" height="10" role="img" aria-label="American flag"><rect y="0.000" width="19" height="1.429" fill="#B22234"/><rect y="1.429" width="19" height="1.429" fill="#FFFFFF"/><rect y="2.857" width="19" height="1.429" fill="#B22234"/><rect y="4.286" width="19" height="1.429" fill="#FFFFFF"/><rect y="5.714" width="19" height="1.429" fill="#B22234"/><rect y="7.143" width="19" height="1.429" fill="#FFFFFF"/><rect y="8.571" width="19" height="1.429" fill="#B22234"/><rect width="8" height="5.72" fill="#3C3B6E"/><circle cx="1.10" cy="0.95" r="0.35" fill="#FFFFFF"/><circle cx="2.55" cy="0.95" r="0.35" fill="#FFFFFF"/><circle cx="4.00" cy="0.95" r="0.35" fill="#FFFFFF"/><circle cx="5.45" cy="0.95" r="0.35" fill="#FFFFFF"/><circle cx="6.90" cy="0.95" r="0.35" fill="#FFFFFF"/><circle cx="1.10" cy="2.15" r="0.35" fill="#FFFFFF"/><circle cx="2.55" cy="2.15" r="0.35" fill="#FFFFFF"/><circle cx="4.00" cy="2.15" r="0.35" fill="#FFFFFF"/><circle cx="5.45" cy="2.15" r="0.35" fill="#FFFFFF"/><circle cx="6.90" cy="2.15" r="0.35" fill="#FFFFFF"/><circle cx="1.10" cy="3.35" r="0.35" fill="#FFFFFF"/><circle cx="2.55" cy="3.35" r="0.35" fill="#FFFFFF"/><circle cx="4.00" cy="3.35" r="0.35" fill="#FFFFFF"/><circle cx="5.45" cy="3.35" r="0.35" fill="#FFFFFF"/><circle cx="6.90" cy="3.35" r="0.35" fill="#FFFFFF"/><circle cx="1.10" cy="4.55" r="0.35" fill="#FFFFFF"/><circle cx="2.55" cy="4.55" r="0.35" fill="#FFFFFF"/><circle cx="4.00" cy="4.55" r="0.35" fill="#FFFFFF"/><circle cx="5.45" cy="4.55" r="0.35" fill="#FFFFFF"/><circle cx="6.90" cy="4.55" r="0.35" fill="#FFFFFF"/></svg><span>VETERAN OWNED</span></div>
+  </div>
+</header>
+
+<main class="hero" id="root"><p style="padding:24px;color:var(--muted);">Loading your estimate...</p></main>
+<noscript><p style="padding:24px;">Please call us at 555-555-0100 about your estimate.</p></noscript>
+<div class="foot">ClearBid &middot; Insured &amp; Bonded &middot; 555-555-0100 &middot; </div>
+<script>
+const FALLBACK_PHONE = '555-555-0100';
+const root = document.getElementById('root');
+const token = decodeURIComponent(location.pathname.split('/').filter(Boolean).pop() || '');
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = (n) => Number(n).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+const r2 = (v) => { const x = Number(v) || 0; const sg = x < 0 ? -1 : 1; return sg * Number(Math.round(Number(Math.abs(x).toFixed(8) + 'e2')) + 'e-2'); };
+const lineAmt = (l) => r2((Number(l.qty) || 0) * (Number(l.unit) || 0));
+const lineTaxOf = (l, d) => r2(lineAmt(l) * (1 - (Number(d) || 0) / 100) * ((Number(l.taxPct) || 0) / 100));
+function computeTotals(items, discountPct) {
+  const d = Number(discountPct) || 0; const list = items || [];
+  const subtotal = r2(list.reduce((s, l) => s + lineAmt(l), 0)); const discountAmount = r2(subtotal * (d / 100)); const taxTotal = r2(list.reduce((s, l) => s + lineTaxOf(l, d), 0));
+  return { subtotal, discountAmount, taxTotal, total: r2(subtotal - discountAmount + taxTotal) };
+}
+function unitText(n) { const x = Number(n) || 0; return Math.abs(Math.round(x * 100) - x * 100) < 1e-9 ? money(x) : '$' + String(Number(x.toFixed(4))); }
+function depositFor(total, dep, lines, discountPct) {
+  const t = Math.max(0, total); let v = 0;
+  if (dep.type === 'percent') v = r2((t * Math.min(Number(dep.value) || 0, 100)) / 100); else if (dep.type === 'amount') v = r2(Number(dep.value) || 0);
+  else if (dep.type === 'rule') {
+    const d = Number(discountPct) || 0;
+    const labor = r2((lines || []).filter((l) => l.labor).reduce((s, l) => s + r2(lineAmt(l) * (1 - d / 100)) + lineTaxOf(l, d), 0));
+    v = Math.max(r2(Math.max(0, t - labor)), r2(t / 2));
+  }
+  v = Math.min(t, Math.max(0, v)); return v > 0 && v < t ? { deposit: v, balance: r2(t - v) } : null;
+}
+const lineTotal = (l) => lineAmt(l);
+function qtyText(n) { return Number(n).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+function itemMeta(l) { return '<span class="imeta">' + qtyText(l.qty) + ' &times; ' + unitText(l.unit) + (l.taxPct > 0 ? ' &middot; sales tax ' + esc(l.taxPct) + '%: ' + money(lineTaxOf(l, data ? data.discountPct : 0)) : '') + '</span>'; }
+let data = null; const selected = new Set();
+let mode = 'accept'; const form = { name: '', note: '' };
+
+function message(title, body) { root.innerHTML = '<div class="card" style="grid-column:1/-1;max-width:640px;margin:0 auto;width:100%;text-align:center;"><h2 style="margin-bottom:10px;">' + esc(title) + '</h2><p style="color:var(--muted);line-height:1.6;">' + body + '</p></div>'; }
+const phoneLink = (b) => { const p = (b && b.phone) || FALLBACK_PHONE; return '<a href="tel:' + esc(p.replace(/[^0-9+]/g, '')) + '" style="color:var(--accent);">' + esc(p) + '</a>'; };
+
+function totalsHTML() {
+  const lines = [...data.lineItems, ...data.options.filter((o) => selected.has(o.id))];
+  const t = computeTotals(lines, data.discountPct);
+  const row = (a, b, strong) => '<div class="trow' + (strong ? ' strong' : '') + '"><span>' + a + '</span><span>' + b + '</span></div>';
+  let h = row('Subtotal', money(t.subtotal));
+  if (t.discountAmount > 0) h += row('Discount', '-' + money(t.discountAmount));
+  if (t.taxTotal > 0) h += row('Sales tax', money(t.taxTotal));
+  h += row('Estimate total', money(t.total), true);
+  const pct = Number(data.cardFeePct) || 0;
+  if (pct > 0 && t.total > 0) {
+    const fee = r2(t.total * pct / 100);
+    h += '<div class="payopts"><p class="payh">Ways to pay</p>' + row('Cash, Zelle, ACH or check', money(t.total)) + row('Credit card <small>(includes ' + esc(pct) + '% processing fee of ' + money(fee) + ')</small>', money(r2(t.total + fee))) + '</div>';
+  }
+  const dep = depositFor(t.total, data.deposit, lines, data.discountPct);
+  if (dep) h += '<p class="dep"><b>Deposit to schedule:</b> ' + money(dep.deposit) + '. The remaining ' + money(dep.balance) + ' is due when the job is complete.</p>';
+  return h;
+}
+
+function render() {
+  const b = data.business;
+  if (data.status === 'declined') return message('This estimate is no longer available', 'Please call us at ' + phoneLink(b) + ' and we will be glad to help.');
+  document.title = 'Estimate ' + (data.number ? 'EST-' + String(data.number).padStart(4, '0') : '') + ' | ' + (b.name || 'Your Landscaping Company');
+  const accepted = data.status === 'approved';
+  let html = '<div class="card" style="grid-column:1/-1;max-width:760px;margin:0 auto;width:100%;">';
+  html += '<p class="req-note" style="margin-bottom:4px;">ESTIMATE' + (data.number ? ' EST-' + String(data.number).padStart(4, '0') : '') + '</p>';
+  html += '<h2 style="margin-bottom:4px;">' + esc(data.title || 'Your estimate') + '</h2>';
+  html += '<p class="req-note">' + (data.customerName ? 'Prepared for ' + esc(data.customerName) : '') + (data.propertyName ? ' &middot; ' + esc(data.propertyName) : '') + '</p>';
+  { const pb = [data.propertyAddress, data.propertyType === 'residential' ? 'Residential' : data.propertyType === 'commercial' ? 'Commercial' : ''].filter(Boolean); if (pb.length) html += '<p class="req-note" style="margin-top:2px;"><b>Property:</b> ' + pb.map(esc).join(' &middot; ') + '</p>'; }
+  if (data.manager) {
+    const who = data.manager.company && data.manager.name ? data.manager.company + ' (' + data.manager.name + ')' : (data.manager.company || data.manager.name);
+    html += '<p class="req-note" style="margin-top:-10px;">' + (data.manager.billTo ? 'Bill to: ' : esc(data.manager.role || 'Managed by') + ': ') + esc(who) + '</p>';
+  }
+  html += '<p class="section-h">Included</p><div class="items">' + data.lineItems.map((l) => '<div class="item"><span>' + esc(l.description) + (l.details ? '<span class="idesc">' + esc(l.details) + '</span>' : '') + itemMeta(l) + '</span><span class="amt">' + money(lineTotal(l)) + '</span></div>').join('') + '</div>';
+  if (data.options.length) {
+    html += '<p class="section-h">Optional services</p><p class="help" style="margin:-6px 0 10px;">' + (accepted ? 'The options chosen are marked below.' : 'Check any you would like to add. Your total updates as you choose.') + '</p><div class="items" id="opts">';
+    html += data.options.map((o) => '<label class="opt"><input type="checkbox" data-id="' + esc(o.id) + '"' + (accepted ? ' disabled' : '') + (selected.has(o.id) ? ' checked' : '') + '><span class="optd">' + esc(o.description) + (o.details ? '<span class="idesc">' + esc(o.details) + '</span>' : '') + itemMeta(o) + '</span><span class="optp">+ ' + money(lineTotal(o)) + '</span></label>').join('') + '</div>';
+  }
+  html += '<div id="totals" class="totals">' + totalsHTML() + '</div>';
+  if (data.notes) html += '<p class="notes">' + esc(data.notes) + '</p>';
+  if (data.terms) html += '<div class="terms"><b>Terms &amp; conditions</b>' + esc(data.terms) + '</div>';
+  if (accepted) {
+    html += '<div class="okbox">This estimate has been accepted. Thank you! Questions? Call ' + phoneLink(b) + '.</div>';
+  } else {
+    html += '<p class="section-h">Your decision</p>';
+    if (data.response) {
+      const when = esc(new Date(data.response.at).toLocaleDateString());
+      const d = data.response.decision;
+      html += '<p class="help" style="margin:-6px 0 10px;">' + (d === 'changes' ? 'You asked for changes on ' + when + '. If we have updated the estimate, review it above and respond again.' : d === 'declined' ? 'You declined on ' + when + '. If you have changed your mind, you can accept below.' : 'You responded on ' + when + '. You can update your choices and submit again.') + '</p>';
+    }
+    html += '<div class="pill-group" id="modes"><button type="button" class="pill" data-mode="accept">Accept</button><button type="button" class="pill" data-mode="changes">Request changes</button><button type="button" class="pill" data-mode="decline">Decline</button></div>';
+    html += '<div id="modebox"></div>';
+  }
+  html += '</div>';
+  root.innerHTML = html;
+  const opts = document.getElementById('opts');
+  if (opts) opts.addEventListener('change', (e) => { const id = e.target.dataset.id; if (!id) return; e.target.checked ? selected.add(id) : selected.delete(id); document.getElementById('totals').innerHTML = totalsHTML(); });
+  const modes = document.getElementById('modes');
+  if (modes) { modes.addEventListener('click', (e) => { const m = e.target.closest('.pill'); if (m) { mode = m.dataset.mode; renderMode(); } }); renderMode(); }
+}
+
+function renderMode() {
+  document.querySelectorAll('#modes .pill').forEach((p) => p.classList.toggle('selected', p.dataset.mode === mode));
+  const box = document.getElementById('modebox');
+  const phone = (data.business.phone || FALLBACK_PHONE);
+  let h = '';
+  if (mode === 'accept') {
+    h += '<div class="field"><label for="yourName">Your name *</label><input type="text" id="yourName" autocomplete="name" value="' + esc(form.name) + '"></div>';
+    h += '<div class="field"><label for="yourNote">Anything you would like us to know? (optional)</label><textarea id="yourNote" placeholder="Preferred start dates, questions, gate codes...">' + esc(form.note) + '</textarea></div>';
+    h += '<p class="error-text" id="err" style="display:none;"></p><button type="button" class="submit-btn" id="send">Accept estimate</button>';
+    h += '<p class="form-note">By accepting, you let us know you would like to move forward. We will contact you to confirm the schedule' + (data.deposit.type !== 'none' ? ' and the deposit' : '') + '. Questions? Call ' + phoneLink(data.business) + '.</p>';
+  } else if (mode === 'changes') {
+    h += '<p class="help" style="margin-bottom:12px;">Tell us what you would like adjusted. You can also tick the optional services you are interested in above, and we will take them into account.</p>';
+    h += '<div class="field"><label for="yourName">Your name *</label><input type="text" id="yourName" autocomplete="name" value="' + esc(form.name) + '"></div>';
+    h += '<div class="field"><label for="yourNote">What would you like changed? *</label><textarea id="yourNote" placeholder="For example: a smaller patio, a different material, a different start date...">' + esc(form.note) + '</textarea></div>';
+    h += '<p class="error-text" id="err" style="display:none;"></p><button type="button" class="outline-btn" id="send">Send change request</button>';
+    h += '<p class="form-note">We will review your request and send you an updated estimate. Prefer to talk? Call ' + phoneLink(data.business) + '.</p>';
+  } else {
+    h += '<p class="help" style="margin-bottom:12px;">Sorry this one is not the right fit. Declining lets us know so we do not follow up.</p>';
+    h += '<div class="field"><label for="yourName">Your name (optional)</label><input type="text" id="yourName" autocomplete="name" value="' + esc(form.name) + '"></div>';
+    h += '<div class="field"><label for="yourNote">Would you mind telling us why? (optional)</label><textarea id="yourNote" placeholder="Price, timing, went another direction...">' + esc(form.note) + '</textarea></div>';
+    h += '<p class="error-text" id="err" style="display:none;"></p><button type="button" class="danger-btn" id="send">Decline estimate</button>';
+  }
+  box.innerHTML = h;
+  document.getElementById('yourName').addEventListener('input', (e) => { form.name = e.target.value; });
+  document.getElementById('yourNote').addEventListener('input', (e) => { form.note = e.target.value; });
+  document.getElementById('send').addEventListener('click', submit);
+}
+
+async function submit() {
+  const err = document.getElementById('err'); err.style.display = 'none';
+  const name = document.getElementById('yourName').value.trim();
+  const note = document.getElementById('yourNote').value.trim();
+  const fail = (m) => { err.textContent = m; err.style.display = 'block'; };
+  if (mode !== 'decline' && !name) return fail('Please type your name to continue.');
+  if (mode === 'changes' && !note) return fail('Please tell us what you would like changed.');
+  if (mode === 'decline' && !window.confirm('Decline this estimate? We will let the team know.')) return;
+  const btn = document.getElementById('send'); const label = btn.textContent; btn.disabled = true; btn.textContent = 'Sending...';
+  try {
+    const decision = mode === 'accept' ? 'accept' : mode;
+    const res = await fetch('/api/public/estimate/' + encodeURIComponent(token) + '/respond', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ decision, selected: [...selected], name, note }) });
+    const j = await res.json();
+    if (!res.ok) { fail(j.error || 'Something went wrong. Please call us.'); btn.disabled = false; btn.textContent = label; return; }
+    const chosen = data.options.filter((o) => selected.has(o.id));
+    let body;
+    if (mode === 'accept') {
+      body = '<h3>Thank you' + (name ? ', ' + esc(name) : '') + '!</h3><p>We received your acceptance' + (chosen.length ? ' with ' + chosen.length + ' optional service' + (chosen.length === 1 ? '' : 's') : '') + '. Your estimate total is <b>' + money(j.total) + '</b>.</p>' + (chosen.length ? '<p style="margin-top:10px;">Added: ' + chosen.map((o) => esc(o.description)).join(', ') + '</p>' : '') + (j.depositInvoice ? '<div class="okbox" style="margin-top:14px;text-align:left;"><b>Your deposit invoice (' + money(j.depositInvoice.amount) + ') is on its way to your email.</b> It holds your spot on our schedule, and you can pay it right now.<br><a href="' + esc(j.depositInvoice.payUrl) + '" style="display:inline-block;margin-top:10px;background:#3B6B2E;color:#fff;text-decoration:none;padding:11px 18px;border-radius:6px;font-weight:600;">Pay deposit now</a></div>' : '') + '<p style="margin-top:14px;">We will contact you shortly to confirm the schedule. Questions? Call ' + phoneLink(data.business) + '.</p>';
+    } else if (mode === 'changes') {
+      body = '<h3>Request received</h3><p>Thanks' + (name ? ', ' + esc(name) : '') + '. We will review what you would like changed and send you an updated estimate. Prefer to talk it through? Call ' + phoneLink(data.business) + '.</p>';
+    } else {
+      body = '<h3>Estimate declined</h3><p>Thank you for letting us know. If anything changes, or you would like a different quote, call ' + phoneLink(data.business) + '. We would be glad to help.</p>';
+    }
+    root.innerHTML = '<div class="card" style="grid-column:1/-1;max-width:640px;margin:0 auto;width:100%;text-align:center;"><div class="success" style="display:block;"><div class="mark">' + (mode === 'decline' ? '&#10003;' : '&#10003;') + '</div>' + body + '</div></div>';
+    window.scrollTo(0, 0);
+  } catch (e) { fail('We could not send that. Please call us at ' + FALLBACK_PHONE + '.'); btn.disabled = false; btn.textContent = label; }
+}
+
+fetch('/api/public/estimate/' + encodeURIComponent(token) + (new URLSearchParams(location.search).get('owner') === '1' ? '?owner=1' : '')).then(async (r) => {
+  if (!r.ok) return message('This link is not available', 'Please call us at ' + phoneLink() + ' and we will help you right away.');
+  data = await r.json();
+  (data.selectedOptionIds || []).forEach((id) => selected.add(id));
+  if (data.response) data.response.selected.forEach((id) => selected.add(id));
+  render();
+}).catch(() => message('We could not load your estimate', 'Please check your connection, or call us at ' + phoneLink() + '.'));
+</script>
+</body>
+</html>

@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Crew</title><meta name="robots" content="noindex">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#F1EFE7;color:#112240;-webkit-text-size-adjust:100%}
+.wrap{max-width:520px;margin:0 auto;padding:14px 14px 90px}
+h1{font-size:20px;margin:0}h2{font-size:15px;margin:18px 0 8px}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.muted{color:#6B6656;font-size:13px}.card{background:#fff;border:1px solid #E4E0D3;border-radius:10px;padding:14px;margin-bottom:10px}
+button,.btn{font:inherit;border:0;border-radius:8px;padding:13px 16px;font-weight:600;font-size:15px;cursor:pointer;display:inline-block;text-decoration:none;text-align:center}
+.green{background:#3B6B2E;color:#fff}.navy{background:#112240;color:#fff}.red{background:#9A3B23;color:#fff}.line{background:#fff;color:#112240;border:1px solid #DEDACD}
+.full{width:100%}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1;min-width:120px}
+input,textarea,select{font:inherit;width:100%;padding:12px;border:1px solid #DEDACD;border-radius:8px;background:#fff;color:#112240}
+label{display:block;font-size:12px;font-weight:600;color:#6B6656;margin:12px 0 4px}
+.clock{text-align:center;padding:18px}.clock .big{font-size:34px;font-weight:700;margin:4px 0}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:#EAF0E6;color:#3A5A2E}.pill.done{background:#E4EEEA;color:#215946}.pill.go{background:#FBF0DD;color:#8A5A17}
+.err{color:#9A3B23;font-size:13px;margin-top:8px}a{color:#2A5578}
+.tabs{display:flex;gap:6px;margin:8px 0 12px}.tabs button{flex:1;padding:10px;background:#fff;border:1px solid #DEDACD;color:#112240}.tabs button.on{background:#112240;color:#fff}
+.photos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;background:#E4E0D3}
+.note{border-top:1px solid #EEEBE1;padding:8px 0;font-size:14px;white-space:pre-wrap}.note small{display:block;color:#8A8378;font-size:11px}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:7px 4px;border-bottom:1px solid #EEEBE1;text-align:left}td.r,th.r{text-align:right}
+</style></head><body><div class="wrap" id="app"></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const H = (v) => String(v == null ? '' : v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+let token = localStorage.getItem('crewToken') || '', me = null, jobs = [], tab = 'today', openJob = null, timer = null, ts = [];
+const root = $('#app');
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { ...opts, headers: { Authorization: 'Bearer ' + token, ...(opts.body && typeof opts.body === 'string' ? { 'Content-Type': 'application/json' } : {}), ...(opts.headers || {}) } });
+  if (r.status === 401) { localStorage.removeItem('crewToken'); token = ''; login('Please sign in again.'); throw new Error('auth'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong'), { data: j });
+  return j;
+}
+function login(msg) {
+  clearInterval(timer);
+  root.innerHTML = '<div class="top"><h1>Crew sign in</h1></div><div class="card"><label>Username</label><input id="u" autocapitalize="none" autocomplete="username"><label>Password</label><input id="p" type="password" autocomplete="current-password"><button class="green full" id="go" style="margin-top:14px">Sign in</button><div class="err" id="e">' + H(msg || '') + '</div></div>';
+  const go = async () => {
+    $('#e').textContent = '';
+    try {
+      const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: $('#u').value, password: $('#p').value }) });
+      const j = await r.json();
+      if (!r.ok) { $('#e').textContent = j.error || 'Could not sign in.'; return; }
+      token = j.token; localStorage.setItem('crewToken', token); start();
+    } catch (e) { $('#e').textContent = 'No connection. Try again.'; }
+  };
+  $('#go').onclick = go; $('#p').onkeydown = (e) => { if (e.key === 'Enter') go(); };
+}
+const hhmm = (ms) => { const m = Math.max(0, Math.floor(ms / 60000)); return Math.floor(m / 60) + 'h ' + String(m % 60).padStart(2, '0') + 'm'; };
+const fmtT = (iso) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+const fmtD = (iso) => new Date(iso.length === 10 ? iso + 'T12:00:00' : iso).toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+function where() { return new Promise((res) => { if (!navigator.geolocation) return res({}); navigator.geolocation.getCurrentPosition((p) => res({ lat: p.coords.latitude, lng: p.coords.longitude }), () => res({}), { timeout: 4000, maximumAge: 60000 }); }); }
+
+async function start() {
+  try { me = await api('/api/crew/me'); } catch (e) { if (e.message !== 'auth') root.innerHTML = '<div class="card err">' + H(e.message) + '</div>'; return; }
+  await refresh(); clearInterval(timer); timer = setInterval(() => { if (tab === 'today' && !openJob) tickClock(); }, 30000);
+}
+async function refresh() { me = await api('/api/crew/me'); const j = await api('/api/crew/jobs'); jobs = j.jobs; me.today = j.today; render(); }
+function tickClock() { const el = $('#elapsed'); if (el && me.open) el.textContent = hhmm(Date.now() - Date.parse(me.open.clockIn)); }
+
+function render() {
+  if (openJob) return renderJob();
+  const open = me.open;
+  const jobName = (id) => { const j = jobs.find((x) => x.id === id); return j ? j.service + ' - ' + j.customer : ''; };
+  let h = '<div class="top"><div><h1>' + H(me.name) + '</h1><div class="muted">' + H(me.crew || 'Crew') + ' &middot; ' + fmtD(me.today) + '</div></div><button class="line" id="out" style="padding:8px 12px">Sign out</button></div>';
+  h += '<div class="card clock">' + (open ? '<span class="pill go">CLOCKED IN</span><div class="big" id="elapsed">' + hhmm(Date.now() - Date.parse(open.clockIn)) + '</div><div class="muted">since ' + fmtT(open.clockIn) + (open.jobId ? '<br>' + H(jobName(open.jobId)) : '') + '</div><button class="red full" id="clockout" style="margin-top:12px">Clock out</button>' : '<div class="muted">Not clocked in</div><div class="big">' + me.weekHours + ' hrs</div><div class="muted">this week</div><button class="green full" id="clockin" style="margin-top:12px">Clock in</button>') + '<div class="err" id="cerr"></div></div>';
+  h += '<div class="tabs"><button data-t="today" class="' + (tab === 'today' ? 'on' : '') + '">Jobs</button><button data-t="time" class="' + (tab === 'time' ? 'on' : '') + '">My hours</button></div>';
+  if (tab === 'today') {
+    const days = [...new Set(jobs.map((j) => j.date))];
+    if (!jobs.length) h += '<div class="card muted">No jobs scheduled for your crew in the next week.</div>';
+    for (const d of days) {
+      h += '<h2>' + (d === me.today ? 'Today' : fmtD(d)) + '</h2>';
+      for (const j of jobs.filter((x) => x.date === d)) {
+        h += '<div class="card" data-job="' + H(j.id) + '" style="cursor:pointer"><div style="display:flex;justify-content:space-between;gap:8px"><b>' + H(j.service) + '</b>' + (j.status === 'completed' ? '<span class="pill done">Done</span>' : j.signal === 'done' ? '<span class="pill done">Finished</span>' : j.signal === 'started' ? '<span class="pill go">Started</span>' : '<span class="pill">' + H(j.time || 'Scheduled') + '</span>') + '</div><div class="muted">' + H(j.customer) + '</div><div class="muted">' + H(j.address) + '</div></div>';
+      }
+    }
+  } else {
+    h += '<div class="card"><table><tr><th>Day</th><th>In</th><th>Out</th><th class="r">Hours</th></tr>' + (ts.length ? ts.map((e) => '<tr><td>' + fmtD(e.clockIn) + '</td><td>' + fmtT(e.clockIn) + '</td><td>' + (e.clockOut ? fmtT(e.clockOut) : '<span class="pill go">on</span>') + '</td><td class="r">' + e.hours + '</td></tr>').join('') : '<tr><td colspan="4" class="muted">No time yet.</td></tr>') + '</table><p class="muted" style="margin:10px 0 0">Total, last 14 days: <b>' + (Math.round(ts.reduce((s, e) => s + e.hours, 0) * 100) / 100) + ' hrs</b>. Something wrong? Tell the office to fix it.</p></div>';
+  }
+  root.innerHTML = h;
+  $('#out').onclick = () => { localStorage.removeItem('crewToken'); token = ''; login(''); };
+  document.querySelectorAll('.tabs button').forEach((b) => { b.onclick = async () => { tab = b.dataset.t; if (tab === 'time') ts = (await api('/api/crew/timesheet')).entries; render(); }; });
+  document.querySelectorAll('[data-job]').forEach((c) => { c.onclick = () => { openJob = jobs.find((j) => j.id === c.dataset.job); render(); }; });
+  if ($('#clockin')) $('#clockin').onclick = () => clockIn(null);
+  if ($('#clockout')) $('#clockout').onclick = clockOut;
+}
+async function clockIn(jobId) {
+  const b = $('#clockin') || $('#jclockin'); if (b) b.disabled = true;
+  try { const g = await where(); await api('/api/crew/clock-in', { method: 'POST', body: JSON.stringify({ jobId, ...g }) }); await refresh(); }
+  catch (e) { const el = $('#cerr') || $('#jerr'); if (el) el.textContent = e.message; if (b) b.disabled = false; }
+}
+async function clockOut() {
+  const br = window.prompt('Minutes of break to take off (0 if none):', '0');
+  if (br === null) return;
+  try { const g = await where(); await api('/api/crew/clock-out', { method: 'POST', body: JSON.stringify({ breakMin: Number(br) || 0, ...g }) }); openJob = null; await refresh(); }
+  catch (e) { const el = $('#cerr') || $('#jerr'); if (el) el.textContent = e.message; }
+}
+async function renderJob() {
+  const j = openJob, open = me.open;
+  let notes = [], files = [];
+  const load = async () => { notes = (await api('/api/notes?kind=job&id=' + encodeURIComponent(j.id))).notes; files = (await api('/api/files?kind=job&id=' + encodeURIComponent(j.id))).files; };
+  const draw = async () => {
+    await load();
+    let h = '<div class="top"><button class="line" id="back" style="padding:8px 12px">&larr; Back</button><span class="muted">' + fmtD(j.date) + ' ' + H(j.time) + '</span></div><div class="card"><h1>' + H(j.service) + '</h1><p style="margin:6px 0 0"><b>' + H(j.customer) + '</b></p>' + (j.address ? '<p style="margin:6px 0"><a href="https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(j.address) + '">' + H(j.address) + ' (directions)</a></p>' : '') + (j.phone ? '<p style="margin:6px 0"><a href="tel:' + H(j.phone.replace(/[^0-9+]/g, '')) + '">' + H(j.phone) + '</a></p>' : '') + (j.accessNotes ? '<p class="muted" style="margin:8px 0 0;white-space:pre-wrap"><b>Access notes:</b> ' + H(j.accessNotes) + '</p>' : '') + '</div>';
+    h += '<div class="row">' + (open && open.jobId === j.id ? '<button class="red" id="jout">Clock out</button>' : !open ? '<button class="green" id="jclockin">Clock in here</button>' : '') + (j.signal !== 'started' && j.signal !== 'done' ? '<button class="navy" id="jstart">Started</button>' : '') + (j.signal !== 'done' && j.status !== 'completed' ? '<button class="navy" id="jdone">Finished</button>' : '') + '</div><div class="err" id="jerr"></div>';
+    h += '<h2>Photos</h2><div class="card"><input type="file" id="ph" accept="image/*" capture="environment" multiple style="display:none"><button class="line full" id="addph">Take or add photos</button><div class="photos" id="pgrid"></div></div>';
+    h += '<h2>Notes</h2><div class="card"><textarea id="nt" rows="2" placeholder="What happened, what\'s left, anything the office should know"></textarea><button class="green full" id="addnt" style="margin-top:8px">Add note</button><div id="nlist">' + notes.map((n) => '<div class="note">' + H(n.text) + '<small>' + H(n.by) + ' &middot; ' + new Date(n.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) + '</small></div>').join('') + '</div></div>';
+    root.innerHTML = h;
+    $('#back').onclick = () => { openJob = null; refresh(); };
+    if ($('#jclockin')) $('#jclockin').onclick = () => clockIn(j.id);
+    if ($('#jout')) $('#jout').onclick = clockOut;
+    const sig = (kind) => async () => { try { await api('/api/crew/jobs/' + encodeURIComponent(j.id) + '/signal', { method: 'POST', body: JSON.stringify({ kind }) }); j.signal = kind; draw(); } catch (e) { $('#jerr').textContent = e.message; } };
+    if ($('#jstart')) $('#jstart').onclick = sig('started');
+    if ($('#jdone')) $('#jdone').onclick = () => { if (confirm('Mark this job finished? The office will be told.')) sig('done')(); };
+    $('#addnt').onclick = async () => { const t = $('#nt').value.trim(); if (!t) return; try { await api('/api/notes', { method: 'POST', body: JSON.stringify({ kind: 'job', id: j.id, text: t }) }); draw(); } catch (e) { $('#jerr').textContent = e.message; } };
+    $('#addph').onclick = () => $('#ph').click();
+    $('#ph').onchange = async (e) => { for (const f of e.target.files) { try { const blob = await shrink(f); await api('/api/files?kind=job&id=' + encodeURIComponent(j.id) + '&name=' + encodeURIComponent('photo-' + Date.now() + '.jpg'), { method: 'POST', body: blob, headers: { 'Content-Type': 'image/jpeg' } }); } catch (err) { $('#jerr').textContent = err.message; } } draw(); };
+    const grid = $('#pgrid');
+    for (const f of files.filter((x) => x.image)) { const img = document.createElement('img'); grid.appendChild(img); fetch('/api/files/' + f.id, { headers: { Authorization: 'Bearer ' + token } }).then((r) => r.blob()).then((b) => { img.src = URL.createObjectURL(b); }); }
+  };
+  draw();
+}
+function shrink(file) {
+  return new Promise((res, rej) => {
+    const img = new Image(); const url = URL.createObjectURL(file);
+    img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.width, img.height)); const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); c.toBlob((b) => (b ? res(b) : rej(new Error('Could not read that photo'))), 'image/jpeg', 0.82); };
+    img.onerror = () => rej(new Error('Could not read that photo'));
+    img.src = url;
+  });
+}
+if (token) start(); else login('');
+</script></body></html>
