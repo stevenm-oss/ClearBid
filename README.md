@@ -155,3 +155,9 @@ Each company connects its own services inside the app, with no server settings:
 - **Payments:** "Connect with Stripe" (Stripe Connect). Needs these on the server, set ONCE (use a Render Environment Group shared by every ClearBid service): `STRIPE_SECRET_KEY` (your platform secret key), `STRIPE_CONNECT_CLIENT_ID` (ca_..., from Stripe Connect settings), and `STRIPE_WEBHOOK_SECRET` (signing secret of a Connect webhook pointing at `<service address>/stripe/webhook`). In Stripe Connect settings add the redirect URI `<service address>/connect/stripe/callback`. Without these, a company can paste its own Stripe keys instead.
 - **Email:** works with no setup. Set `RESEND_API_KEY` and `EMAIL_FROM` (for example `ClearBid <hello@yourdomain.com>`, a domain verified in Resend) once. Each company's name is shown as the sender name and replies go to its own inbox.
 - **Texting:** the company pastes its own Twilio Account SID, Auth Token and number, then taps Send test text.
+
+## Satellite measure and route planner
+Both use one shared Google Maps key, set once as `GOOGLE_MAPS_API_KEY` in the same Render Environment Group as the other keys. Enable Maps JavaScript API and Geocoding API, and restrict the key to `https://*.onrender.com/*` (plus any custom domains) so every tester service works. Companies set nothing up.
+
+## Books (sidebar > Money > Books)
+Expenses (with or without a job, with vendor and paid-by), bank statement CSV import with matching to invoices, payments and expenses (nothing is changed until the owner says so), vendors and 1099 tracking (limit is $600 for 2025 and $2,000 for 2026; W-9 checkbox), mileage log with IRS rates by date, and an accountant export (one combined CSV plus separate money in, expenses, mileage and sales tax files). Data is saved with the rest of the company's data (keys: expenses, bankLines, mileage, vendorInfo).
