@@ -1761,7 +1761,7 @@ async function handle(req, res) {
     return send(res, 200, fs.readFileSync(assetPath("admin.html")), { "X-Frame-Options": "DENY" });
   }
   // the app itself (served from this server so it can talk to the database)
-  const STATIC = { "/app.js": "text/javascript; charset=utf-8", "/app.css": "text/css; charset=utf-8", "/logo.png": "image/png", "/pdf.min.mjs": "text/javascript; charset=utf-8", "/pdf.worker.min.mjs": "text/javascript; charset=utf-8" };
+  const STATIC = { "/app.js": "text/javascript; charset=utf-8", "/app.css": "text/css; charset=utf-8", "/logo.png": "image/png", "/scene-dawn.svg": "image/svg+xml", "/scene-banner.svg": "image/svg+xml", "/scene-strip.svg": "image/svg+xml", "/pdf.min.mjs": "text/javascript; charset=utf-8", "/pdf.worker.min.mjs": "text/javascript; charset=utf-8" };
   if (m === "GET" && STATIC[p]) {
     const file = assetPath(p.slice(1));
     const mtime = fs.statSync(file).mtimeMs;

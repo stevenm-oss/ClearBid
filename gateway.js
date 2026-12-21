@@ -456,6 +456,7 @@ const server = http.createServer(async (req, res) => {
 
     if (!viaPrefix) {
       if (p === "/health") return send(res, 200, { ok: true });
+      if (m === "GET" && /^\/scene-(dawn|banner|strip)\.svg$/.test(p)) { let b; try { b = fs.readFileSync(asset(p.slice(1))); } catch { try { b = fs.readFileSync(path.join(__dirname, p.slice(1))); } catch { return send(res, 404, { error: "not found" }); } } return send(res, 200, b, { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400" }); }
       if (m === "GET" && p === "/clearbid-logo.png") { let b; try { b = fs.readFileSync(asset("clearbid-logo.png")); } catch { try { b = fs.readFileSync(path.join(__dirname, "clearbid-logo.png")); } catch { return send(res, 404, { error: "not found" }); } } return send(res, 200, b, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" }); }
       if (p === "/platform/stripe-webhook" && m === "POST") {
         const raw = await readRaw(req, 2e6);

@@ -194,3 +194,6 @@ Settings (Render > Environment) on this service:
 Stripe webhook: add `<BASE_URL>/platform/stripe-webhook` in Stripe (Developers, Webhooks) for `checkout.session.completed`, `invoice.paid`, `invoice.payment_failed` and `customer.subscription.deleted`. Each company still connects its own Stripe in Connections to take its customers' payments. Use the Stripe Connect return address `<BASE_URL>/connect/stripe/callback`.
 
 Memory: each awake company is one Node process (roughly 60 to 100 MB). A 2 GB Render instance runs about 10 at once; raise `MAX_AWAKE` only with a bigger instance.
+
+## Look
+Landscape scenes are original SVG illustrations in `public/scene-dawn.svg` (sign-in, join and plan pages), `scene-banner.svg` (page headers) and `scene-strip.svg` (sidebar). Swap any of them for your own job photos by replacing the file with the same name (a .svg file only; to use a JPG, change the `url(...)` in `app.css`).
