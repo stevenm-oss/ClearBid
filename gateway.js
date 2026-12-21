@@ -58,6 +58,8 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS events (id TEXT PRIMARY KEY, at TEXT NOT NULL);
 `);
 
+for (const col of ["remind7", "remind1", "remind0"]) { try { db.exec(`ALTER TABLE companies ADD COLUMN ${col} INTEGER NOT NULL DEFAULT 0`); } catch {} }
+
 const DEFAULT_CONFIG = {
   tiers: [
     { id: "tester", name: "Tester", priceCents: 0, users: 1, trialDays: 30, maps: { on: false, cap: 0 }, texting: { on: false, cap: 0 }, planReading: { on: false, cap: 0 }, blurb: "Free trial: customers, estimates, invoices and scheduling." },
@@ -277,6 +279,28 @@ async function welcome(co, paid) {
   await sendMail({ to: co.owner_email, subject: `Your ClearBid is ready${paid ? " (payment received)" : ""}`, html: `<div style="font-family:Georgia,serif;max-width:480px;color:#112240"><p style="font-size:16px;font-weight:bold">Welcome to ClearBid, ${esc(co.owner_name || co.name)}.</p><p>Your company <b>${esc(co.name)}</b> is set up.</p><p><a href="${url}" style="background:#3B6B2E;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Open ClearBid</a></p><p style="font-size:13px;color:#6B6656">Sign in with the password you chose. Bookmark this address: ${esc(url)}<br/>Plan and billing: ${esc(BASE_URL)}/c/${esc(co.slug)}/plan</p></div>` });
 }
 
+async function trialMail(co, kind) {
+  const url = `${BASE_URL}/c/${co.slug}/plan`;
+  const head = kind === 7 ? "Your ClearBid free trial ends in 7 days." : kind === 1 ? "Your ClearBid free trial ends tomorrow." : "Your ClearBid free trial has ended.";
+  const body = kind === 0 ? "Your data is safe. Pick a plan and you can pick up right where you left off." : "Pick a plan now so there is no gap and nothing gets locked.";
+  await sendMail({ to: co.owner_email, subject: head, html: `<div style="font-family:Georgia,serif;max-width:480px;color:#112240"><p style="font-size:16px;font-weight:bold">${head}</p><p>Hi ${esc(co.owner_name || co.name)}, ${body}</p><p><a href="${url}" style="background:#3B6B2E;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Choose a plan</a></p><p style="font-size:13px;color:#6B6656">${esc(url)}</p></div>` });
+}
+async function trialReminders() {
+  const now = Date.now();
+  for (const c of allCos()) {
+    if (c.slug === "main" || !c.trial_ends || !c.owner_email) continue;
+    const g = grants(c); if (g.tierId !== "tester" || !["trial", "expired"].includes(g.status)) continue;
+    const left = Date.parse(c.trial_ends) - now;
+    const kind = left <= 0 ? 0 : left <= 86400000 ? 1 : left <= 7 * 86400000 ? 7 : null;
+    if (kind === null) continue;
+    // one email per stage; reaching a later stage also marks earlier ones done
+    const marks = kind === 0 ? ["remind7", "remind1", "remind0"] : kind === 1 ? ["remind7", "remind1"] : ["remind7"];
+    if (c["remind" + kind]) continue;
+    db.prepare(`UPDATE companies SET ${marks.map((m) => m + " = 1").join(", ")} WHERE slug = ?`).run(c.slug);
+    await trialMail(c, kind);
+  }
+}
+
 // ---------- creating a company ----------
 function createCompany({ name, ownerName, email, password, tier, status, trialDays, inviteCode }) {
   const slug = uniqueSlug(name), dir = companyDir(slug); fs.mkdirSync(dir, { recursive: true });
@@ -416,7 +440,7 @@ async function masterRoute(req, res, p, m) {
     if (b.status !== undefined) { if (!["active", "suspended", "canceled"].includes(b.status)) return send(res, 400, { error: "Unknown status." }); db.prepare("UPDATE companies SET status = ? WHERE slug = ?").run(b.status, co.slug); }
     if (b.tier !== undefined) { if (!cfg.tiers.find((t) => t.id === b.tier)) return send(res, 400, { error: "Unknown plan." }); db.prepare("UPDATE companies SET tier_manual = ? WHERE slug = ?").run(b.tier, co.slug); if (b.tier === "tester" && !co.trial_ends) db.prepare("UPDATE companies SET trial_ends = ? WHERE slug = ?").run(new Date(Date.now() + (tierOf("tester").trialDays || 30) * 86400000).toISOString(), co.slug); }
     if (b.addons && typeof b.addons === "object") { const o = {}; for (const [k, v] of Object.entries(b.addons)) if (cfg.addons.find((a) => a.id === k) && Number(v) > 0) o[k] = Math.min(100, Math.round(Number(v))); db.prepare("UPDATE companies SET addons_manual = ? WHERE slug = ?").run(JSON.stringify(o), co.slug); }
-    if (b.extendTrialDays) { const base = co.trial_ends && co.trial_ends > nowISO() ? new Date(co.trial_ends).getTime() : Date.now(); db.prepare("UPDATE companies SET trial_ends = ? WHERE slug = ?").run(new Date(base + Math.min(365, Number(b.extendTrialDays)) * 86400000).toISOString(), co.slug); }
+    if (b.extendTrialDays) { db.prepare("UPDATE companies SET remind7 = 0, remind1 = 0, remind0 = 0 WHERE slug = ?").run(co.slug); const base = co.trial_ends && co.trial_ends > nowISO() ? new Date(co.trial_ends).getTime() : Date.now(); db.prepare("UPDATE companies SET trial_ends = ? WHERE slug = ?").run(new Date(base + Math.min(365, Number(b.extendTrialDays)) * 86400000).toISOString(), co.slug); }
     if (b.notes !== undefined) db.prepare("UPDATE companies SET notes = ? WHERE slug = ?").run(String(b.notes).slice(0, 500), co.slug);
     writeEnt(getCo(co.slug)); statCache.delete(co.slug);
     return send(res, 200, { ok: true, company: companyView(getCo(co.slug), cfg) });
@@ -483,7 +507,7 @@ const server = http.createServer(async (req, res) => {
       const why = g.status === "expired" ? "Your free trial has ended." : g.status === "pending" ? "This account is waiting for its first payment." : "This account is paused.";
       return send(res, 402, { error: `${why} Open ${BASE_URL}/c/${co.slug}/plan to fix it.`, paused: true });
     }
-    if (co.slug !== "main" && g.status === "pending" && !p.startsWith("/api/public") && viaPrefix && p === "/app") { res.writeHead(302, { Location: `/c/${co.slug}/plan` }); return res.end(); }
+    if (co.slug !== "main" && ["pending", "expired"].includes(g.status) && !p.startsWith("/api/public") && viaPrefix && p === "/app") { res.writeHead(302, { Location: `/c/${co.slug}/plan` }); return res.end(); }
     if (req.headers.authorization && p.startsWith("/api/") && (!co.last_seen || Date.now() - Date.parse(co.last_seen) > 60000)) db.prepare("UPDATE companies SET last_seen = ? WHERE slug = ?").run(nowISO(), co.slug);
     if (co.slug === "main" && !process.env.ADMIN_TOKEN) return send(res, 503, "ADMIN_TOKEN isn't set on this server.");
     const k = await ensureKid(co);
@@ -499,6 +523,7 @@ const server = http.createServer(async (req, res) => {
 // hourly: refresh limits (trials expire), remove signups that never paid
 function housekeeping() {
   for (const c of allCos()) { try { writeEnt(c); } catch {} }
+  trialReminders().catch(() => {});
   const cut = new Date(Date.now() - 2 * 86400000).toISOString();
   for (const c of db.prepare("SELECT slug FROM companies WHERE status = 'pending' AND created_at < ?").all(cut)) { stopKid(c.slug); fs.rmSync(companyDir(c.slug), { recursive: true, force: true }); db.prepare("DELETE FROM companies WHERE slug = ?").run(c.slug); }
 }
@@ -506,4 +531,4 @@ if (require.main === module) {
   housekeeping(); setInterval(housekeeping, 3600000).unref();
   server.listen(PORT, () => console.log(`ClearBid gateway on port ${PORT}${PLATFORM_TOKEN ? "" : " (PLATFORM_TOKEN not set: master panel is off)"}`));
 }
-module.exports = { server };
+module.exports = { server, trialReminders };
