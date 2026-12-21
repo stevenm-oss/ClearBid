@@ -197,3 +197,6 @@ Memory: each awake company is one Node process (roughly 60 to 100 MB). A 2 GB Re
 
 ## Look
 Landscape scenes are original SVG illustrations in `public/scene-dawn.svg` (sign-in, join and plan pages), `scene-banner.svg` (page headers) and `scene-strip.svg` (sidebar). Swap any of them for your own job photos by replacing the file with the same name (a .svg file only; to use a JPG, change the `url(...)` in `app.css`).
+
+## Layout
+Left menu with a collapse button, a top bar (section title, search, the green + quick-create menu, new-request bell, account menu), and a dashboard with Today's Events, Projected revenue, Account Standing and Customers cards. Press Ctrl+K (Cmd+K on a Mac) to search customers, jobs, estimates and pages. Fonts are Poppins for titles and Inter for text.
