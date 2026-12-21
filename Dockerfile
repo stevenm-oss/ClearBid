@@ -10,4 +10,4 @@ ENV PATH="/opt/venv/bin:$PATH"
 COPY . .
 ENV DATA_DIR=/var/data
 EXPOSE 4242
-CMD ["node", "server.js"]
+CMD ["node", "gateway.js"]

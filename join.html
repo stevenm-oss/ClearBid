@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="robots" content="noindex"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Start ClearBid</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#F4F1E8;color:#112240;font-family:Inter,system-ui,sans-serif}
+.top{background:#112240;padding:14px 20px;display:flex;align-items:center;gap:10px;color:#fff}.top img{height:34px}.top b{font-family:Georgia,serif;font-size:18px}
+.wrap{max-width:460px;margin:24px auto;padding:0 16px}.card{background:#fff;border:1px solid #DEDACD;border-radius:12px;padding:20px}
+h1{font-family:Georgia,serif;font-size:24px;margin:0 0 6px}p.s{color:#6B6656;font-size:14px;margin:0 0 16px}
+label{display:block;font-size:13px;font-weight:600;margin:12px 0 4px}input{width:100%;padding:11px 12px;border:1px solid #CFC9B8;border-radius:8px;font-size:16px;background:#fff}
+.plan{display:flex;gap:10px;align-items:flex-start;border:1px solid #CFC9B8;border-radius:10px;padding:12px;margin-top:8px;cursor:pointer}.plan input{width:auto;margin-top:3px}.plan.on{border-color:#3B6B2E;background:#F3F8F0}
+.plan b{font-size:15px}.plan span{display:block;font-size:13px;color:#6B6656}
+button{width:100%;margin-top:18px;padding:13px;border:0;border-radius:8px;background:#3B6B2E;color:#fff;font-size:16px;font-weight:600;cursor:pointer}button:disabled{opacity:.6}
+.err{background:#FBEDEA;border:1px solid #E7B7AE;color:#8A2E1F;border-radius:8px;padding:10px;font-size:14px;margin-top:12px}.note{font-size:12px;color:#8A8378;margin-top:10px}
+</style></head><body>
+<div class="top"><img src="/clearbid-logo.png" alt="ClearBid"/><b>ClearBid</b></div>
+<div class="wrap"><div class="card" id="box"><p class="s">Loading&hellip;</p></div></div>
+<script>
+const code=location.pathname.split("/").filter(Boolean).pop();const box=document.getElementById("box");const $=(h)=>{box.innerHTML=h};
+const e=(s)=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=(c)=>"$"+(c/100).toFixed(2).replace(/\.00$/,"");
+let inv=null,tier="";
+fetch("/api/gw/invite/"+encodeURIComponent(code)).then(async r=>{const j=await r.json();if(!r.ok){$('<h1>Link problem</h1><p class="s">'+e(j.error)+'</p>');return}inv=j;tier=j.tiers[0]&&j.tiers[0].id;draw()}).catch(()=>$('<h1>Something went wrong</h1><p class="s">Check your connection and reload.</p>'));
+function draw(){
+  const free=inv.kind==="tester";
+  let plans="";
+  if(!free)plans=inv.tiers.map(t=>`<label class="plan ${t.id===tier?"on":""}"><input type="radio" name="t" value="${e(t.id)}" ${t.id===tier?"checked":""}/><div><b>${e(t.name)} &middot; ${money(t.priceCents)}/month</b><span>${e(t.blurb)} Includes ${t.users} login${t.users===1?"":"s"}.</span></div></label>`).join("");
+  $(`<h1>${free?"Try ClearBid free":"Start ClearBid"}</h1><p class="s">${free?`Free for ${inv.trialDays} days. No card needed.`:"Pick a plan, then you'll pay securely with Stripe."}${inv.label?" ("+e(inv.label)+")":""}</p>
+  <form id="f">${plans?`<label>Plan</label>${plans}`:""}
+  <label>Company name</label><input name="company" required maxlength="80" autocomplete="organization"/>
+  <label>Your name</label><input name="name" required maxlength="80" autocomplete="name"/>
+  <label>Email</label><input name="email" type="email" required autocomplete="email"/>
+  <label>Choose a password (12+ characters)</label><input name="password" type="password" required minlength="12" autocomplete="new-password"/>
+  <div id="err"></div><button id="go">${free?"Create my account":"Continue to payment"}</button>
+  <p class="note">This password is how you sign in to your company. Write it down: it can only be reset by us.</p></form>`);
+  document.querySelectorAll("input[name=t]").forEach(i=>i.onchange=()=>{tier=i.value;document.querySelectorAll(".plan").forEach(p=>p.classList.toggle("on",p.querySelector("input").checked))});
+  document.getElementById("f").onsubmit=async(ev)=>{ev.preventDefault();const f=ev.target,b=document.getElementById("go");b.disabled=true;b.textContent="One moment\u2026";document.getElementById("err").innerHTML="";
+    try{const r=await fetch("/api/gw/signup",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,tier,company:f.company.value,name:f.name.value,email:f.email.value,password:f.password.value})});const j=await r.json();if(!r.ok)throw new Error(j.error||"That didn't work.");location.href=j.url}
+    catch(x){document.getElementById("err").innerHTML='<div class="err">'+e(x.message)+'</div>';b.disabled=false;b.textContent=free?"Create my account":"Continue to payment"}};
+}
+</script></body></html>

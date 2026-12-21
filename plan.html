@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="robots" content="noindex"/><meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>Your ClearBid plan</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#F4F1E8;color:#112240;font-family:Inter,system-ui,sans-serif}
+.top{background:#112240;padding:14px 20px;display:flex;align-items:center;gap:10px;color:#fff}.top img{height:34px}.top b{font-family:Georgia,serif;font-size:18px}.top a{margin-left:auto;color:#cfe0c8;font-size:14px}
+.wrap{max-width:620px;margin:20px auto;padding:0 16px}.card{background:#fff;border:1px solid #DEDACD;border-radius:12px;padding:18px;margin-bottom:14px}
+h1{font-family:Georgia,serif;font-size:22px;margin:0 0 4px}h2{font-size:15px;margin:0 0 10px}p.s{color:#6B6656;font-size:14px;margin:0 0 10px}
+input{width:100%;padding:11px 12px;border:1px solid #CFC9B8;border-radius:8px;font-size:16px}
+button{padding:10px 14px;border:0;border-radius:8px;background:#3B6B2E;color:#fff;font-size:14px;font-weight:600;cursor:pointer}button.g{background:#fff;color:#112240;border:1px solid #CFC9B8}button:disabled{opacity:.6}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid #EEE9DA}.row:first-of-type{border-top:0}.row div{flex:1}.row b{font-size:14px}.row span{display:block;font-size:12px;color:#6B6656}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:99px;background:#E4F0DE;color:#2D5A22}.pill.w{background:#FBEED5;color:#8A5A17}.pill.b{background:#FBEDEA;color:#8A2E1F}
+.bar{height:6px;background:#EEE9DA;border-radius:4px;margin-top:4px}.bar i{display:block;height:6px;background:#3B6B2E;border-radius:4px}.err{background:#FBEDEA;border:1px solid #E7B7AE;color:#8A2E1F;border-radius:8px;padding:10px;font-size:14px;margin-bottom:12px}.ok{background:#F3F8F0;border:1px solid #CFE0C8;border-radius:8px;padding:10px;font-size:14px;margin-bottom:12px}
+</style></head><body>
+<div class="top"><img src="/clearbid-logo.png" alt="ClearBid"/><b>ClearBid</b><a id="back" href="/app">Back to my app</a></div>
+<div class="wrap" id="root"></div>
+<script>
+const root=document.getElementById("root");const e=(s)=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=(c)=>"$"+(c/100).toFixed(2).replace(/\.00$/,"");
+const m=location.pathname.match(/^\/c\/([a-z0-9-]+)\//);document.getElementById("back").href=(m?"/c/"+m[1]:"")+"/app";
+let tok=""; try{tok=sessionStorage.getItem("cb_plan_pw")||""}catch{}
+let msg=location.search.includes("paid=1")?'<div class="ok">Thanks. Your payment went through. It can take a few seconds to show up here.</div>':location.search.includes("cancelled=1")?'<div class="ok">No charge was made.</div>':"";
+function login(err){root.innerHTML=msg+`<div class="card"><h1>Your plan</h1><p class="s">Sign in with your ClearBid password.</p>${err?'<div class="err">'+e(err)+'</div>':""}<input id="pw" type="password" placeholder="Password" autocomplete="current-password"/><p style="margin:12px 0 0"><button id="go">Continue</button></p></div>`;
+  const go=()=>{tok=document.getElementById("pw").value;load()};document.getElementById("go").onclick=go;document.getElementById("pw").onkeydown=(k)=>{if(k.key==="Enter")go()}}
+async function api(p,body){const r=await fetch(p,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+tok,"Content-Type":"application/json"},body:body?JSON.stringify(body):undefined});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||"That didn't work."),{status:r.status});return j}
+async function load(){try{const d=await api("/api/gw/plan");try{sessionStorage.setItem("cb_plan_pw",tok)}catch{}draw(d)}catch(x){if(x.status===401){try{sessionStorage.removeItem("cb_plan_pw")}catch{};login(tok?"That password didn't work.":"")}else root.innerHTML='<div class="card"><div class="err">'+e(x.message)+'</div></div>'}}
+function use(label,u,cap){if(!cap)return"";return`<div style="margin:8px 0"><span style="font-size:13px">${label}: <b>${u}</b> of ${cap} this month</span><div class="bar"><i style="width:${Math.min(100,u/cap*100)}%"></i></div></div>`}
+async function buy(body,btn){btn.disabled=true;try{const j=await api("/api/gw/plan/checkout",body);location.href=j.url}catch(x){btn.disabled=false;alert(x.message)}}
+function draw(d){
+  const st={trial:["Free trial","w"],expired:["Trial ended","b"],active:["Active",""],past_due:["Payment problem","b"],suspended:["Paused","b"],canceled:["Cancelled","b"],pending:["Waiting for payment","w"]}[d.status]||[d.status,""];
+  const L=d.limits;
+  root.innerHTML=msg+`<div class="card"><h1>${e(d.company.name)}</h1><p class="s">Plan: <b>${e(d.tierName)}</b> <span class="pill ${st[1]}">${st[0]}</span>${d.trialEnds&&d.status==="trial"?" &middot; trial ends "+new Date(d.trialEnds).toLocaleDateString():""}</p>
+    <p class="s" style="margin:0">Logins in use: <b>${d.staff}</b> of ${L.users} (plus you)</p>${use("Satellite map loads",d.usage.maps,L.maps.cap)}${use("Texts",d.usage.sms,L.texting.cap)}${use("Plan sheets read",d.usage.sheets,L.planReading.cap)}</div>
+  <div class="card"><h2>Plans</h2>${d.tiers.filter(t=>t.priceCents>0).map(t=>`<div class="row"><div><b>${e(t.name)} &middot; ${money(t.priceCents)}/month</b><span>${e(t.blurb)} ${t.users} login${t.users===1?"":"s"}.</span></div>${t.current&&d.paidViaStripe?'<span class="pill">Your plan</span>':`<button data-tier="${e(t.id)}" ${d.billingReady?"":"disabled"}>${t.current?"Pay now":"Choose"}</button>`}</div>`).join("")}</div>
+  <div class="card"><h2>Add-ons</h2>${d.addons.map(a=>`<div class="row"><div><b>${e(a.name)} &middot; ${money(a.priceCents)}/month</b><span>${e(a.blurb)}${a.qty?" You have "+a.qty+".":""}</span></div><button class="g" data-addon="${e(a.id)}" ${d.billingReady?"":"disabled"}>${a.qty?"Add another":"Add"}</button></div>`).join("")}${d.billingReady?"":'<p class="s">Online billing is not switched on yet.</p>'}</div>
+  <div class="card"><h2>Billing</h2><p class="s">Update your card, see invoices or cancel.</p><button class="g" id="portal">Manage billing</button></div>`;
+  root.querySelectorAll("[data-tier]").forEach(b=>b.onclick=()=>buy({tier:b.dataset.tier},b));
+  root.querySelectorAll("[data-addon]").forEach(b=>b.onclick=()=>buy({addon:b.dataset.addon,qty:1},b));
+  document.getElementById("portal").onclick=async(ev)=>{ev.target.disabled=true;try{const j=await api("/api/gw/plan/portal",{});location.href=j.url}catch(x){ev.target.disabled=false;alert(x.message)}};
+}
+if(tok)load();else login("");
+</script></body></html>

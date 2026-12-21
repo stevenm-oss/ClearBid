@@ -161,3 +161,36 @@ Both use one shared Google Maps key, set once as `GOOGLE_MAPS_API_KEY` in the sa
 
 ## Books (sidebar > Money > Books)
 Expenses (with or without a job, with vendor and paid-by), bank statement CSV import with matching to invoices, payments and expenses (nothing is changed until the owner says so), vendors and 1099 tracking (limit is $600 for 2025 and $2,000 for 2026; W-9 checkbox), mileage log with IRS rates by date, and an accountant export (one combined CSV plus separate money in, expenses, mileage and sales tax files). Data is saved with the rest of the company's data (keys: expenses, bankLines, mileage, vendorInfo).
+
+## Satellite maps add-on
+
+The one Google Maps key stays on the server (`GOOGLE_MAPS_API_KEY`). A company only gets it when the add-on is on:
+
+- Owner taps **Connections > Add satellite maps**. That emails you (`PLATFORM_EMAIL`) a one-tap "Turn on" link. If `PLATFORM_EMAIL` isn't set, the link is written to the server log.
+- Tapping the link switches it on with `MAPS_ADDON_CAP` map loads a month (default 2000). The counter resets each month, and past the cap the map shows a plain message until the 1st.
+- `MAPS_ADDON=free` turns it on for this service with no approval (use it for your own copy).
+- Charging for the add-on is still done by you (invoice or Stripe link) before you tap the link.
+
+## Running many companies (the gateway)
+
+The container now starts `gateway.js`. It runs this same app once per company, each with its own folder and database under `DATA_DIR/companies/<name>`, and routes people to the right one. Your existing data keeps working: it becomes the "original" company, reachable at `/app` as before. New companies live at `/c/<name>/app`.
+
+- **Invite links:** `/join/<code>`. A free tester link creates a trial company at once. A paid link sends the person to Stripe Checkout first, and the company starts when the payment arrives.
+- **Plan page:** each company's `/c/<name>/plan` (sign in with their password) shows their plan, usage, and add-on and billing buttons.
+- **Your control panel:** the Platform page in Clean & Clear Command. It talks to `/master/api/*` here using `PLATFORM_TOKEN`.
+- **Limits:** the plan sets team logins, satellite map loads, texts and plan-sheet reads. A paused, cancelled, unpaid or expired-trial company can't use the staff side, but its customers' estimate and payment links keep working.
+
+Settings (Render > Environment) on this service:
+
+| Name | What it is |
+|---|---|
+| `BASE_URL` | Required. This service's public address, e.g. https://clearbid-sc4w.onrender.com |
+| `PLATFORM_TOKEN` | A long password you make up. Put the same value on Clean & Clear Command. Without it the control panel is off |
+| `PLATFORM_STRIPE_KEY` | Your Stripe secret key, for selling plans. Without it only free testers and hand-recorded payments work |
+| `PLATFORM_STRIPE_WEBHOOK_SECRET` | The signing secret of the Stripe webhook below |
+| `MAX_AWAKE` | Most companies kept running at once (default 8). Others sleep and wake on their next visit |
+| `IDLE_MINUTES` | Minutes before a quiet company sleeps (default 30, 0 = never). Reminders and daily emails only run while a company is awake |
+
+Stripe webhook: add `<BASE_URL>/platform/stripe-webhook` in Stripe (Developers, Webhooks) for `checkout.session.completed`, `invoice.paid`, `invoice.payment_failed` and `customer.subscription.deleted`. Each company still connects its own Stripe in Connections to take its customers' payments. Use the Stripe Connect return address `<BASE_URL>/connect/stripe/callback`.
+
+Memory: each awake company is one Node process (roughly 60 to 100 MB). A 2 GB Render instance runs about 10 at once; raise `MAX_AWAKE` only with a bigger instance.

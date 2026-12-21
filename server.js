@@ -130,6 +130,7 @@ function clientIp(req) {
 
 // ---------- email (Resend) ----------
 async function sendEmail({ to, subject, html, replyTo, cc, attachments }) {
+  usageBump("email");
   if (!RESEND_API_KEY) { console.log("[email skipped: RESEND_API_KEY not set]", subject); return { ok: false, status: 0, message: "RESEND_API_KEY is not set on the server." }; }
   try {
     const r = await fetch(`${RESEND_API}/emails`, {
@@ -1395,12 +1396,38 @@ function applyIntegrations() {
 }
 applyIntegrations();
 const mask = (v) => (v ? "••••" + String(v).slice(-4) : "");
+// ---- Plan limits: when this company runs under the platform gateway, it writes entitlements.json (tier, users, add-ons). No file = no limits. ----
+let _entCache = { at: 0, v: null };
+function ent() {
+  if (Date.now() - _entCache.at < 3000) return _entCache.v;
+  let v = null; try { v = JSON.parse(fs.readFileSync(path.join(DATA_DIR, "entitlements.json"), "utf8")); } catch {}
+  _entCache = { at: Date.now(), v }; return v;
+}
+function usageBump(kind) { try { const r = intGet("usage"), m = new Date().toISOString().slice(0, 7); const o = { ...r }; o[m] = { ...(o[m] || {}) }; o[m][kind] = (o[m][kind] || 0) + 1; for (const k of Object.keys(o).sort().slice(0, -12)) delete o[k]; intSet("usage", o); } catch {} }
+function usageGet(kind) { try { const m = new Date().toISOString().slice(0, 7); return ((intGet("usage")[m]) || {})[kind] || 0; } catch { return 0; } }
+// ---- Satellite maps add-on: the one Google key stays on this server; a company gets it only when the add-on is on ----
+const MAPS_DEFAULT_CAP = Math.max(100, Number(process.env.MAPS_ADDON_CAP) || 2000);
+const PLATFORM_EMAIL = process.env.PLATFORM_EMAIL || "";
+const mapsMonth = () => new Date().toISOString().slice(0, 7);
+const mapsSign = (act) => crypto.createHmac("sha256", PAY_SECRET).update("maps:" + act).digest("hex").slice(0, 32);
+function mapsState() {
+  const r = intGet("maps"), month = mapsMonth();
+  const free = String(process.env.MAPS_ADDON || "").toLowerCase() === "free";
+  const E = ent(), used0 = (r.usage && r.usage[month]) || 0;
+  if (E) return { on: !!(E.maps && E.maps.on) && E.status !== "suspended", free: false, cap: Number(E.maps && E.maps.cap) || 0, used: used0, month, requestedAt: "", keyReady: !!process.env.GOOGLE_MAPS_API_KEY, managed: true };
+  const on = free || !!r.on, cap = Number(r.cap) || MAPS_DEFAULT_CAP, used = used0;
+  return { on, free, cap: free ? (Number(r.cap) || 1e9) : cap, used, month, requestedAt: r.requestedAt || "", keyReady: !!process.env.GOOGLE_MAPS_API_KEY };
+}
+function mapsSet(patch) { const r = intGet("maps"); intSet("maps", { ...r, ...patch }); }
+function mapsCount() { const r = intGet("maps"), m = mapsMonth(); const usage = { ...(r.usage || {}) }; usage[m] = (usage[m] || 0) + 1; for (const k of Object.keys(usage)) if (k < m && Object.keys(usage).length > 12) delete usage[k]; intSet("maps", { ...r, usage }); }
 function integrationsView() {
   const st = intGet("stripe"), em = intGet("email"), sm = intGet("sms");
   const own = !!em.apiKey;
   return {
     stripe: { connected: !!(STRIPE_SECRET_KEY && (STRIPE_ACCOUNT || st.secretKey || ENV_DEFAULTS.stripeKey)), mode: STRIPE_ACCOUNT ? "connect" : st.secretKey ? "keys" : ENV_DEFAULTS.stripeKey ? "server" : "none", account: STRIPE_ACCOUNT, key: mask(st.secretKey), webhookSet: !!(st.webhookSecret || ENV_DEFAULTS.whsec), connectAvailable: !!(STRIPE_CONNECT_CLIENT_ID && ENV_DEFAULTS.stripeKey), webhookUrl: `${BASE_URL}/stripe/webhook` },
     email: { ready: !!RESEND_API_KEY, mode: own ? "own" : RESEND_API_KEY ? "shared" : "none", fromName: em.fromName || "", from: own ? (em.from || "") : "", notifyTo: em.notifyTo || "", sendingAddress: addrOf(EMAIL_FROM), key: mask(em.apiKey) },
+    maps: mapsState(),
+    plan: (() => { const E = ent(); return E ? { tierName: E.tierName, status: E.status, maxUsers: E.maxUsers, trialEnds: E.trialEnds || "" } : null; })(),
     sms: { ready: smsConfigured(), mode: sm.sid ? "own" : smsConfigured() ? "server" : "none", sid: mask(sm.sid), from: sm.from || "", service: sm.service || "", webhook: `${BASE_URL}/twilio/sms` },
   };
 }
@@ -1415,6 +1442,7 @@ const smsOptedOut = (phone) => !!db.prepare("SELECT 1 FROM sms_optouts WHERE pho
 async function sendSms({ to, body, customerId = null }) {
   const e164 = toE164(to);
   const log = (ok, status, message) => db.prepare("INSERT INTO sms_log (at, direction, phone, body, ok, status, message, customer_id) VALUES (?,?,?,?,?,?,?,?)").run(nowISO(), "out", e164 || String(to || ""), String(body || "").slice(0, 1600), ok ? 1 : 0, status || 0, ok ? "" : String(message || "").slice(0, 300), customerId);
+  { const E = ent(); if (E) { if (!(E.texting && E.texting.on) || E.status === "suspended") { log(false, 0, "Texting isn't in this plan."); return { ok: false, status: 0, message: "Texting isn't included in your plan. Open Connections > Your plan to add it." }; } if (E.texting.cap && usageGet("sms") >= Number(E.texting.cap)) { log(false, 0, "Monthly text limit reached."); return { ok: false, status: 0, message: "You've used this month's texts. They reset on the 1st, or add more in Connections > Your plan." }; } } }
   if (!smsConfigured()) { log(false, 0, "Text messaging isn't set up on the server."); return { ok: false, status: 0, message: "Text messaging isn't set up yet (Twilio keys are missing on the server)." }; }
   if (!e164) { log(false, 0, "Not a valid US phone number."); return { ok: false, status: 0, message: "That doesn't look like a valid US phone number." }; }
   if (smsOptedOut(e164)) { log(false, 0, "Customer replied STOP."); return { ok: false, status: 0, message: "This customer replied STOP, so no more texts can be sent to them." }; }
@@ -1424,7 +1452,7 @@ async function sendSms({ to, body, customerId = null }) {
     if (TWILIO_SERVICE) form.set("MessagingServiceSid", TWILIO_SERVICE); else form.set("From", TWILIO_FROM);
     const r = await fetch(`${TWILIO_API}/2010-04-01/Accounts/${encodeURIComponent(TWILIO_SID)}/Messages.json`, { method: "POST", headers: { Authorization: "Basic " + Buffer.from(`${TWILIO_SID}:${TWILIO_TOKEN}`).toString("base64"), "Content-Type": "application/x-www-form-urlencoded" }, body: form });
     const j = await r.json().catch(() => ({}));
-    if (r.ok) { log(true, r.status, ""); return { ok: true, status: r.status, message: "" }; }
+    if (r.ok) { usageBump("sms"); log(true, r.status, ""); return { ok: true, status: r.status, message: "" }; }
     if (j.code === 21610) db.prepare("INSERT OR IGNORE INTO sms_optouts (phone, at) VALUES (?,?)").run(phoneKey(e164), nowISO());
     const msg = j.code === 21610 ? "This customer replied STOP, so no more texts can be sent to them." : j.code === 21211 || j.code === 21614 ? "That phone number can't receive texts." : String(j.message || "The text could not be sent.");
     log(false, r.status, msg); return { ok: false, status: r.status, message: msg };
@@ -1961,6 +1989,16 @@ async function handle(req, res) {
     return send(res, 200, buildCalendar(loadState().data, leads, new Date(), appts), { "Content-Type": "text/calendar; charset=utf-8", "Cache-Control": "no-cache", "Content-Disposition": 'inline; filename="clean-and-clear.ics"' });
   }
 
+  // public: one-tap switch for the satellite maps add-on (the link in the request email)
+  if (p === "/addon/maps/on" || p === "/addon/maps/off") {
+    const act = p.endsWith("/on") ? "on" : "off";
+    const t = new URL(req.url, "http://x").searchParams.get("t") || "";
+    const page = (msg) => send(res, 200, `<!DOCTYPE html><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:Georgia,serif;max-width:420px;margin:60px auto;padding:0 16px;color:#112240"><h2>${esc(msg)}</h2><p><a href="/app">Open the app</a></p>`, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+    if (m !== "GET" || !safeEqual(t, mapsSign(act))) return send(res, 404, { error: "not found" });
+    mapsSet({ on: act === "on", ...(act === "on" ? { cap: MAPS_DEFAULT_CAP, enabledAt: nowISO() } : {}) });
+    return page(act === "on" ? "Satellite maps are on." : "Satellite maps are off.");
+  }
+
   // public: the customer's private estimate page
   if (m === "GET" && p.startsWith("/estimate/")) {
     return send(res, 200, fs.readFileSync(assetPath("estimate.html")), { "X-Frame-Options": "DENY", "Cache-Control": "no-store" });
@@ -2211,6 +2249,7 @@ async function handle(req, res) {
         if (c.error) return send(res, 400, { error: c.error });
         const v = c.value;
         if (db.prepare("SELECT 1 FROM users WHERE username = ?").get(v.username)) return send(res, 409, { error: "That username is taken." });
+        { const E = ent(); if (E && Number(E.maxUsers) > 0) { const n = db.prepare("SELECT COUNT(*) c FROM users WHERE active = 1").get().c + 1; if (n > Number(E.maxUsers)) return send(res, 402, { error: `Your plan includes ${E.maxUsers} team login${Number(E.maxUsers) === 1 ? "" : "s"} besides you. Open Connections > Your plan to add more.` }); } }
         const salt = crypto.randomBytes(16).toString("hex"), id = newId();
         db.prepare("INSERT INTO users (id, username, name, role, pass_salt, pass_hash, hourly_rate, phone, crew, active, created_at) VALUES (?,?,?,?,?,?,?,?,?,1,?)").run(id, v.username, v.name, v.role, salt, hashPw(v.password, salt), v.hourly_rate || 0, v.phone || "", v.crew || "", nowISO());
         return send(res, 200, { user: userView(db.prepare("SELECT * FROM users WHERE id = ?").get(id), true) });
@@ -2303,6 +2342,16 @@ async function handle(req, res) {
         if (from && !toE164(from)) return send(res, 400, { error: "That phone number doesn't look right. Use the 10-digit number, like 214-555-0100." });
         intSet("sms", { sid, token, from: from ? toE164(from) : "", service }); applyIntegrations(); return send(res, 200, integrationsView());
       }
+      if (m === "POST" && p === "/api/connections/maps/request") {
+        const ms = mapsState();
+        if (ms.on || ms.managed) return send(res, 200, integrationsView());
+        mapsSet({ requestedAt: nowISO() });
+        const biz = String(((loadState().data || {}).business || {}).name || "A company").slice(0, 80);
+        const link = `${BASE_URL}/addon/maps/on?t=${mapsSign("on")}`;
+        if (PLATFORM_EMAIL) await notify("maps-request", { to: PLATFORM_EMAIL, subject: `Satellite maps requested: ${biz}`, html: `<div style="font-family:Georgia,serif;max-width:480px;color:#112240"><p><b>${esc(biz)}</b> asked to add satellite maps.</p><p>Once they've paid, tap to switch it on for them (${MAPS_DEFAULT_CAP} map loads a month):</p><p><a href="${link}" style="background:#3B6B2E;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none">Turn on satellite maps</a></p><p style="font-size:12px;color:#6B6656">Service: ${esc(BASE_URL)}</p></div>` });
+        else console.log("[maps] add-on requested; approve link:", link);
+        return send(res, 200, integrationsView());
+      }
       if (m === "POST" && p === "/api/connections/sms/disconnect") { db.prepare("DELETE FROM integrations WHERE kind = 'sms'").run(); applyIntegrations(); return send(res, 200, integrationsView()); }
       if (m === "POST" && p === "/api/connections/sms/test") {
         const b = await readJSON(req); const r = await sendSms({ to: b.to, body: "ClearBid test: texting is connected and working." });
@@ -2321,7 +2370,7 @@ async function handle(req, res) {
         const ts = String(Date.now()), sig = crypto.createHmac("sha256", PAY_SECRET).update("connect:" + ts).digest("hex");
         const u = new URL(`${process.env.STRIPE_CONNECT_BASE || "https://connect.stripe.com"}/oauth/authorize`);
         u.searchParams.set("response_type", "code"); u.searchParams.set("client_id", STRIPE_CONNECT_CLIENT_ID); u.searchParams.set("scope", "read_write");
-        u.searchParams.set("redirect_uri", `${BASE_URL}/connect/stripe/callback`); u.searchParams.set("state", `${ts}.${sig}`);
+        u.searchParams.set("redirect_uri", `${process.env.CONNECT_REDIRECT_BASE || BASE_URL}/connect/stripe/callback`); u.searchParams.set("state", `${ts}.${sig}`);
         return send(res, 200, { url: u.toString() });
       }
       return send(res, 404, { error: "not found" });
@@ -2695,7 +2744,14 @@ async function handle(req, res) {
         if (m === "DELETE") { fs.rmSync(file, { force: true }); return send(res, 200, { ok: true }); }
       }
     }
-    if (m === "GET" && p === "/api/maps/config") return send(res, 200, { key: process.env.GOOGLE_MAPS_API_KEY || "" });
+    if (m === "GET" && p === "/api/maps/config") {
+      const ms = mapsState();
+      if (!ms.keyReady) return send(res, 200, { key: "", reason: "nokey" });
+      if (!ms.on) return send(res, 200, { key: "", reason: "off" });
+      if (ms.used >= ms.cap) return send(res, 200, { key: "", reason: "cap" });
+      mapsCount();
+      return send(res, 200, { key: process.env.GOOGLE_MAPS_API_KEY });
+    }
     if (m === "GET" && p === "/api/takeoff/status") return send(res, 200, { ready: await tkCheck() });
     if (m === "POST" && p === "/api/takeoff/upload") {
       if (!(await tkCheck())) return send(res, 503, { error: "The takeoff engine isn't installed on the server yet. Redeploy with the new Dockerfile (see README)." });
@@ -2763,6 +2819,8 @@ async function handle(req, res) {
     }
 
     if (m === "POST" && p === "/api/plans/read-legend") {
+      { const E = ent(); if (E) { if (!(E.planReading && E.planReading.on) || E.status === "suspended") return send(res, 402, { error: "Reading plan sheets isn't included in your plan. Open Connections > Your plan to add it." }); if (E.planReading.cap && usageGet("sheets") >= Number(E.planReading.cap)) return send(res, 402, { error: "You've used this month's plan-sheet reads. They reset on the 1st, or add more in Connections > Your plan." }); } }
+      usageBump("sheets");
       if (!ANTHROPIC_API_KEY) return send(res, 503, { error: "Reading legends isn't set up yet: add ANTHROPIC_API_KEY in Render (Environment tab)." });
       let b;
       try { b = await readJSON(req, 40_000_000); } catch (e) { return send(res, e.status || 400, { error: e.status === 413 ? "That sheet is too big to send. Try fewer selected sheets or a smaller scan." : "Bad request." }); }
