@@ -205,3 +205,6 @@ Left menu with a collapse button, a top bar (section title, search, the green + 
 - Last 7 days of a free trial: an amber "Your free trial ends in N days. Choose a plan" bar appears at the top of the app and on the plan page.
 - Emails to the owner at 7 days left, 1 day left, and when the trial ends (needs RESEND_API_KEY). Each is sent once; extending a trial resets them.
 - When a trial has ended, opening the app sends the person straight to their plan page, which shows "Your free trial has ended" and the plan buttons.
+
+## Same features as Clean & Clear Command
+ClearBid now has the same estimate tools: "+ New customer" at the top of the customer list, "+ Add another service" to combine services on one estimate, a speak-to-type mic on text boxes (Chrome, Edge, Safari, Android; not Firefox), and a materials list (with descriptions) on estimate and invoice lines.
